@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhập Môn Cùng Lucas — Lộ Trình Trading Crypto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+<script src="https://unpkg.com/@phosphor-icons/web@2.0.3"></script>
+<style>
+:root {
+  --bg-deep: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2332;
+  --border: #1e293b;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-bull: #22c55e;
+  --accent-bull-dim: rgba(34,197,94,0.15);
+  --accent-bear: #ef4444;
+  --accent-bear-dim: rgba(239,68,68,0.15);
+  --accent-gold: #f59e0b;
+  --accent-gold-dim: rgba(245,158,11,0.12);
+  --accent-cyan: #06b6d4;
+  --accent-cyan-dim: rgba(6,182,212,0.12);
+  --accent-purple: #a855f7;
+  --accent-purple-dim: rgba(168,85,247,0.12);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+/* Noise overlay */
+body::before {
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.4;
+}
+/* Progress bar */
+#progress-bar {
+  position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,var(--accent-cyan),var(--accent-gold),var(--accent-bull));
+  z-index:10000;transition:width 0.1s linear;width:0%;
+}
+/* Sidebar */
+#sidebar {
+  position:fixed;left:0;top:0;width:280px;height:100vh;
+  background:rgba(10,14,23,0.95);backdrop-filter:blur(20px);
+  border-right:1px solid var(--border);z-index:9998;
+  transform:translateX(-100%);transition:transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  overflow-y:auto;padding:80px 0 40px;
+}
+#sidebar.open { transform:translateX(0); }
+#sidebar-toggle {
+  position:fixed;top:20px;left:20px;z-index:9999;
+  width:44px;height:44px;border-radius:12px;
+  background:rgba(17,24,39,0.8);backdrop-filter:blur(10px);
+  border:1px solid var(--border);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-primary);font-size:20px;
+  transition:all 0.3s;
+}
+#sidebar-toggle:hover { background:var(--bg-card-hover);border-color:var(--accent-cyan); }
+.nav-section { padding:8px 24px;margin-bottom:4px; }
+.nav-section-title {
+  font-family:var(--font-mono);font-size:10px;letter-spacing:2px;
+  text-transform:uppercase;color:var(--text-muted);margin-bottom:8px;
+}
+.nav-link {
+  display:flex;align-items:center;gap:10px;padding:10px 24px;
+  color:var(--text-secondary);text-decoration:none;font-size:14px;
+  transition:all 0.2s;border-left:2px solid transparent;
+}
+.nav-link:hover,.nav-link.active {
+  color:var(--text-primary);background:rgba(6,182,212,0.05);
+  border-left-color:var(--accent-cyan);
+}
+.nav-link .nav-icon { font-size:18px;width:24px;text-align:center; }
+/* Main content */
+main { max-width:900px;margin:0 auto;padding:0 24px; }
+/* Hero */
+.hero {
+  min-height:100vh;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;
+  position:relative;padding:40px 20px;
+}
+.hero-badge {
+  font-family:var(--font-mono);font-size:12px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent-cyan);
+  border:1px solid rgba(6,182,212,0.3);padding:6px 20px;
+  border-radius:100px;margin-bottom:32px;
+  background:var(--accent-cyan-dim);
+}
+.hero h1 {
+  font-family:var(--font-display);font-size:clamp(2.5rem,6vw,4.5rem);
+  font-weight:700;line-height:1.1;margin-bottom:24px;
+  background:linear-gradient(135deg,#e2e8f0 0%,#06b6d4 50%,#22c55e 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+}
+.hero-sub {
+  font-size:clamp(1rem,2.5vw,1.25rem);color:var(--text-secondary);
+  max-width:600px;margin-bottom:48px;
+}
+.hero-stats {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:32px;
+  padding:32px;border-radius:16px;
+  background:rgba(17,24,39,0.6);border:1px solid var(--border);
+}
+.hero-stat-value {
+  font-family:var(--font-display);font-size:2rem;font-weight:700;
+}
+.hero-stat-label {
+  font-size:12px;color:var(--text-muted);margin-top:4px;
+  font-family:var(--font-mono);letter-spacing:1px;text-transform:uppercase;
+}
+.scroll-hint {
+  position:absolute;bottom:40px;
+  animation:float 2s ease-in-out infinite;
+  color:var(--text-muted);font-size:14px;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+/* Sections */
+.section {
+  padding:100px 0;border-top:1px solid var(--border);
+  opacity:0;transform:translateY(40px);
+}
+.section.visible { opacity:1;transform:translateY(0);transition:all 0.8s cubic-bezier(0.16,1,0.3,1); }
+.section-badge {
+  font-family:var(--font-mono);font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;display:inline-flex;align-items:center;gap:8px;
+  padding:5px 14px;border-radius:6px;margin-bottom:20px;
+}
+.section h2 {
+  font-family:var(--font-display);font-size:clamp(1.8rem,4vw,2.8rem);
+  font-weight:700;margin-bottom:16px;line-height:1.2;
+}
+.section .section-intro {
+  font-size:1.1rem;color:var(--text-secondary);margin-bottom:48px;
+  max-width:700px;
+}
+/* Cards */
+.card {
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:16px;padding:32px;margin-bottom:24px;
+  transition:all 0.3s;
+}
+.card:hover { border-color:rgba(6,182,212,0.3);background:var(--bg-card-hover); }
+.card h3 {
+  font-family:var(--font-display);font-size:1.3rem;font-weight:600;
+  margin-bottom:12px;display:flex;align-items:center;gap:12px;
+}
+.card p, .card li { color:var(--text-secondary);font-size:0.95rem; }
+.card ul { list-style:none;padding:0; }
+.card li { padding:8px 0;padding-left:24px;position:relative; }
+.card li::before {
+  content:'▹';position:absolute;left:0;color:var(--accent-cyan);
+  font-weight:bold;
+}
+/* Step cards */
+.step-grid { display:grid;gap:20px; }
+.step-card {
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:16px;padding:28px;position:relative;overflow:hidden;
+  transition:all 0.3s;
+}
+.step-card:hover { border-color:var(--accent-gold);transform:translateY(-2px); }
+.step-card .step-num {
+  position:absolute;top:16px;right:20px;
+  font-family:var(--font-display);font-size:3rem;font-weight:700;
+  color:rgba(245,158,11,0.08);line-height:1;
+}
+.step-card h4 {
+  font-family:var(--font-display);font-size:1.1rem;font-weight:600;
+  margin-bottom:8px;color:var(--accent-gold);
+}
+.step-card p { color:var(--text-secondary);font-size:0.9rem; }
+/* Psychology cards */
+.psych-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px; }
+.psych-card {
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:12px;padding:24px;transition:all 0.3s;
+}
+.psych-card:hover { border-color:var(--accent-bear);transform:translateY(-2px); }
+.psych-card .psych-icon { font-size:28px;margin-bottom:12px; }
+.psych-card h4 { font-family:var(--font-display);font-size:1rem;font-weight:600;margin-bottom:6px; }
+.psych-card p { color:var(--text-secondary);font-size:0.85rem; }
+/* Highlight box */
+.highlight-box {
+  border-radius:16px;padding:32px;margin:32px 0;
+  position:relative;overflow:hidden;
+}
+.highlight-box.gold {
+  background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(245,158,11,0.02));
+  border:1px solid rgba(245,158,11,0.2);
+}
+.highlight-box.cyan {
+  background:linear-gradient(135deg,rgba(6,182,212,0.08),rgba(6,182,212,0.02));
+  border:1px solid rgba(6,182,212,0.2);
+}
+.highlight-box.green {
+  background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.02));
+  border:1px solid rgba(34,197,94,0.2);
+}
+.highlight-box.red {
+  background:linear-gradient(135deg,rgba(239,68,68,0.08),rgba(239,68,68,0.02));
+  border:1px solid rgba(239,68,68,0.2);
+}
+.highlight-box h3 {
+  font-family:var(--font-display);font-size:1.3rem;font-weight:600;margin-bottom:12px;
+}
+.highlight-box p,.highlight-box li { color:var(--text-secondary);font-size:0.95rem; }
+/* Comparison table */
+.comp-table {
+  width:100%;border-collapse:separate;border-spacing:0;
+  border-radius:12px;overflow:hidden;margin:24px 0;
+  border:1px solid var(--border);
+}
+.comp-table th {
+  background:rgba(6,182,212,0.1);color:var(--accent-cyan);
+  font-family:var(--font-display);font-weight:600;
+  padding:14px 20px;text-align:left;font-size:0.9rem;
+  border-bottom:1px solid var(--border);
+}
+.comp-table td {
+  padding:12px 20px;font-size:0.9rem;color:var(--text-secondary);
+  border-bottom:1px solid var(--border);background:var(--bg-card);
+}
+.comp-table tr:last-child td { border-bottom:none; }
+.comp-table tr:hover td { background:var(--bg-card-hover); }
+/* Chart containers */
+.chart-container {
+  width:100%;border-radius:16px;overflow:hidden;
+  background:var(--bg-card);border:1px solid var(--border);
+  padding:24px;margin:24px 0;
+}
+.chart-container h4 {
+  font-family:var(--font-display);font-size:1rem;font-weight:600;
+  margin-bottom:16px;color:var(--text-primary);
+}
+.chart-box { width:100%;height:350px; }
+/* SVG illustrations */
+.svg-illust {
+  width:100%;max-width:700px;margin:24px auto;display:block;
+}
+/* Timeline */
+.timeline { position:relative;padding-left:40px;margin:32px 0; }
+.timeline::before {
+  content:'';position:absolute;left:15px;top:0;bottom:0;
+  width:2px;background:linear-gradient(to bottom,var(--accent-cyan),var(--accent-gold),var(--accent-bull));
+}
+.timeline-item { position:relative;margin-bottom:40px; }
+.timeline-item::before {
+  content:'';position:absolute;left:-33px;top:6px;
+  width:14px;height:14px;border-radius:50%;
+  background:var(--accent-cyan);border:3px solid var(--bg-deep);
+}
+.timeline-item h4 {
+  font-family:var(--font-display);font-size:1.1rem;font-weight:600;
+  margin-bottom:6px;
+}
+.timeline-item .time-label {
+  font-family:var(--font-mono);font-size:12px;
+  color:var(--accent-gold);margin-bottom:8px;
+}
+.timeline-item p { color:var(--text-secondary);font-size:0.9rem; }
+/* Checklist */
+.checklist { list-style:none;padding:0; }
+.checklist li {
+  padding:12px 0 12px 36px;position:relative;
+  color:var(--text-secondary);font-size:0.95rem;
+  border-bottom:1px solid rgba(30,41,59,0.5);
+}
+.checklist li::before {
+  content:'☐';position:absolute;left:0;
+  color:var(--accent-cyan);font-size:18px;top:11px;
+}
+/* Candle illustration */
+.candle-row {
+  display:flex;gap:24px;justify-content:center;
+  flex-wrap:wrap;margin:24px 0;
+}
+.candle-item { text-align:center; }
+.candle-item p {
+  font-size:12px;color:var(--text-muted);margin-top:8px;
+  font-family:var(--font-mono);
+}
+/* Responsive */
+@media(max-width:768px){
+  .hero-stats{grid-template-columns:1fr;gap:16px;padding:20px;}
+  .psych-grid{grid-template-columns:1fr;}
+  main{padding:0 16px;}
+  .section{padding:60px 0;}
+  .card{padding:24px;}
+}
+/* Glow effects */
+.glow-green { text-shadow:0 0 20px rgba(34,197,94,0.3); }
+.glow-red { text-shadow:0 0 20px rgba(239,68,68,0.3); }
+.glow-gold { text-shadow:0 0 20px rgba(245,158,11,0.3); }
+.glow-cyan { text-shadow:0 0 20px rgba(6,182,212,0.3); }
+/* Footer */
+footer {
+  text-align:center;padding:60px 20px;
+  border-top:1px solid var(--border);
+  color:var(--text-muted);font-size:13px;
+  font-family:var(--font-mono);
+}
+/* Inline badge */
+.tag {
+  display:inline-block;padding:2px 10px;border-radius:6px;
+  font-size:12px;font-family:var(--font-mono);font-weight:500;
+}
+.tag-green { background:var(--accent-bull-dim);color:var(--accent-bull); }
+.tag-red { background:var(--accent-bear-dim);color:var(--accent-bear); }
+.tag-gold { background:var(--accent-gold-dim);color:var(--accent-gold); }
+.tag-cyan { background:var(--accent-cyan-dim);color:var(--accent-cyan); }
+.tag-purple { background:var(--accent-purple-dim);color:var(--accent-purple); }
+</style>
+</head>
+<body>
+<!-- Progress Bar -->
+<div id="progress-bar"></div>
+
+<!-- Sidebar Toggle -->
+<button id="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+  <i class="ph ph-list"></i>
+</button>
+
+<!-- Sidebar Navigation -->
+<nav id="sidebar">
+  <div class="nav-section">
+    <div class="nav-section-title">Lộ Trình</div>
+  </div>
+  <a href="#hero" class="nav-link active"><span class="nav-icon">🏠</span>Tổng Quan</a>
+  <a href="#section1" class="nav-link"><span class="nav-icon">🔍</span>Bản Chất Thị Trường</a>
+  <a href="#section2" class="nav-link"><span class="nav-icon">🧠</span>Tâm Lý Giao Dịch</a>
+  <a href="#section3" class="nav-link"><span class="nav-icon">📊</span>Price Action</a>
+  <a href="#section4" class="nav-link"><span class="nav-icon">🛡️</span>Quản Lý Vốn</a>
+  <a href="#section5" class="nav-link"><span class="nav-icon">📋</span>Kế Hoạch Giao Dịch</a>
+  <a href="#section6" class="nav-link"><span class="nav-icon">🗺️</span>Lộ Trình Học Tập</a>
+  <div class="nav-section" style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+    <div class="nav-section-title">Nâng Cao</div>
+  </div>
+  <a href="advanced.html" class="nav-link" style="color:var(--accent-purple);"><span class="nav-icon">🚀</span>Trading Notes</a>
+</nav>
+
+<!-- ===================== HERO ===================== -->
+<section class="hero" id="hero">
+  <div class="hero-badge">Nhập Môn Cùng Lucas</div>
+  <h1>Nhập Môn Trading<br>Cùng Lucas</h1>
+  <p class="hero-sub">Từ con số 0 đến trader có kỷ luật. Không hứa hẹn làm giàu nhanh — chỉ có kiến thức thật, tư duy đúng, và con đường bền vững.</p>
+  <div class="hero-stats">
+    <div>
+      <div class="hero-stat-value glow-cyan">6</div>
+      <div class="hero-stat-label">Phần học</div>
+    </div>
+    <div>
+      <div class="hero-stat-value glow-gold">12</div>
+      <div class="hero-stat-label">Tháng lộ trình</div>
+    </div>
+    <div>
+      <div class="hero-stat-value glow-green">∞</div>
+      <div class="hero-stat-label">Kỷ luật</div>
+    </div>
+  </div>
+  <div class="scroll-hint">↓ Cuộn xuống để bắt đầu</div>
+</section>
+
+<main>
+
+<!-- ===================== SECTION 1: BẢN CHẤT THỊ TRƯỜNG ===================== -->
+<section class="section" id="section1">
+  <div class="section-badge" style="background:var(--accent-cyan-dim);color:var(--accent-cyan);">
+    Phần 01 — Nền Tảng
+  </div>
+  <h2>Bản Chất Của Thị Trường</h2>
+  <p class="section-intro">Trước khi đặt bất kỳ lệnh nào, bạn cần hiểu "sân chơi" này vận hành ra sao. Thị trường không phải casino — nó là nơi hàng triệu người đang cạnh tranh nhau bằng thông tin, tâm lý và vốn.</p>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">⚡</span> Thị trường là gì?</h3>
+    <p>Hãy tưởng tượng một khu chợ khổng lồ, nơi người mua và người bán gặp nhau. <strong>Thị trường tài chính cũng hoạt động y hệt</strong> — chỉ khác là hàng hóa ở đây là Bitcoin, Ethereum, và hàng nghìn loại tiền điện tử khác.</p>
+    <br>
+    <p><strong>Bản chất cốt lõi:</strong> Giá cả được quyết định bởi <span class="tag tag-green">CUNG</span> và <span class="tag tag-red">CẦU</span>. Khi nhiều người muốn mua hơn bán → giá tăng. Khi nhiều người muốn bán hơn mua → giá giảm. Đơn giản vậy thôi.</p>
+    <br>
+    <p>Mỗi giao dịch trên thị trường đều có hai bên: một người nghĩ giá sẽ tăng (nên mua), một người nghĩ giá sẽ giảm (nên bán). Sự bất đồng ý kiến này tạo ra thanh khoản và biến động giá.</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bull)" class="glow-green">🐂</span> Phe Bò (Bull) vs <span style="color:var(--accent-bear)" class="glow-red">🐻</span> Phe Gấu (Bear)</h3>
+    <table class="comp-table">
+      <tr>
+        <th style="width:50%">Phe Bò — Bull (Mua)</th>
+        <th>Phe Gấu — Bear (Bán)</th>
+      </tr>
+      <tr>
+        <td>Tin rằng giá sẽ <strong style="color:var(--accent-bull)">TĂNG</strong></td>
+        <td>Tin rằng giá sẽ <strong style="color:var(--accent-bear)">GIẢM</strong></td>
+      </tr>
+      <tr>
+        <td>Mua vào (Long) để kiếm lời khi giá lên</td>
+        <td>Bán ra (Short) để kiếm lời khi giá xuống</td>
+      </tr>
+      <tr>
+        <td>Tâm lý: lạc quan, tham lam, kỳ vọng</td>
+        <td>Tâm lý: thận trọng, sợ hãi, hoài nghi</td>
+      </tr>
+      <tr>
+        <td>Biểu tượng: con bò húc lên ↗</td>
+        <td>Biểu tượng: con gấu vỗ xuống ↘</td>
+      </tr>
+      <tr>
+        <td>Thắng khi xu hướng tăng (Uptrend)</td>
+        <td>Thắng khi xu hướng giảm (Downtrend)</td>
+      </tr>
+    </table>
+    <p>Hai phe này luôn chiến đấu với nhau. Kết quả của "cuộc chiến" này chính là biểu đồ giá bạn thấy trên màn hình. Mỗi cây nến, mỗi đợt tăng giảm đều là câu chuyện giữa phe mua và phe bán.</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">🔄</span> Tại sao giá tăng? Tại sao giá giảm?</h3>
+    <p><strong>Giá tăng khi:</strong></p>
+    <ul>
+      <li>Người mua sẵn sàng trả giá cao hơn để sở hữu (cầu > cung)</li>
+      <li>Tin tức tích cực → nhiều người đổ tiền vào</li>
+      <li>Smart money (cá voi, tổ chức) đang tích lũy</li>
+      <li>FOMO lan rộng → người mới ào vào mua</li>
+    </ul>
+    <br>
+    <p><strong>Giá giảm khi:</strong></p>
+    <ul>
+      <li>Người bán chấp nhận bán với giá thấp hơn (cung > cầu)</li>
+      <li>Tin tức tiêu cực → panic sell (bán tháo)</li>
+      <li>Smart money chốt lời, xả hàng cho retail</li>
+      <li>Đòn bẩy cao bị thanh lý (liquidation cascade)</li>
+    </ul>
+  </div>
+
+  <div class="highlight-box cyan">
+    <h3>Crypto khác gì so với thị trường truyền thống?</h3>
+    <table class="comp-table">
+      <tr><th>Tiêu chí</th><th>Chứng khoán</th><th>Crypto</th></tr>
+      <tr><td>Giờ giao dịch</td><td>8h/ngày, 5 ngày/tuần</td><td><strong>24/7/365</strong> — không bao giờ nghỉ</td></tr>
+      <tr><td>Biến động</td><td>1-3% / ngày</td><td><strong>5-20%+ / ngày</strong> là bình thường</td></tr>
+      <tr><td>Quản lý</td><td>SEC, SSC quản lý chặt</td><td>Ít quy định, rủi ro cao hơn</td></tr>
+      <tr><td>Rào cản gia nhập</td><td>Cần CMND, tài khoản CK</td><td>Chỉ cần ví crypto</td></tr>
+      <tr><td>Đòn bẩy</td><td>Tối đa 2-5x</td><td>Có thể <strong>lên đến 125x</strong></td></tr>
+      <tr><td>Thao túng</td><td>Bị phạt nặng</td><td>Phổ biến (pump & dump)</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">🔄</span> 4 Chu Kỳ Của Thị Trường</h3>
+    <p>Mọi thị trường đều chạy theo chu kỳ, lặp đi lặp lại. Hiểu chu kỳ giúp bạn biết mình đang ở đâu:</p>
+    <div class="chart-container">
+      <div id="cycleChart" class="chart-box"></div>
+    </div>
+    <ul>
+      <li><span class="tag tag-cyan">Giai đoạn 1 — Tích lũy (Accumulation):</span> Giá đi ngang sau chuỗi giảm dài. Smart money âm thầm mua vào. Đám đông chán nản, bỏ cuộc. <strong>Đây là lúc tốt nhất để mua.</strong></li>
+      <li><span class="tag tag-green">Giai đoạn 2 — Tăng giá (Mark-up):</span> Giá bắt đầu tăng mạnh. Tin tức tích cực xuất hiện. Retail bắt đầu chú ý và nhảy vào.</li>
+      <li><span class="tag tag-gold">Giai đoạn 3 — Phân phối (Distribution):</span> Smart money bắt đầu bán cho retail. Giá dao động mạnh ở đỉnh. Ai cũng nói về crypto, cảm giác "lần này khác". <strong>Đây là lúc nguy hiểm nhất.</strong></li>
+      <li><span class="tag tag-red">Giai đoạn 4 — Giảm giá (Mark-down):</span> Giá sụp đổ. Panic sell. Thua lỗ lan rộng. Truyền thông nói "crypto đã chết". Chu kỳ lặp lại.</li>
+    </ul>
+  </div>
+
+  <div class="highlight-box red">
+    <h3>Smart Money vs Retail — Ai thực sự kiếm tiền?</h3>
+    <p><strong>Smart Money</strong> (cá voi, quỹ đầu tư, market maker) kiếm tiền bằng cách <strong>đi trước đám đông</strong>. Họ mua khi tất cả sợ hãi, bán khi tất cả tham lam.</p>
+    <br>
+    <p><strong>Retail</strong> (nhà đầu tư nhỏ lẻ — chính là bạn khi mới bắt đầu) thường <strong>mua đỉnh, bán đáy</strong> vì bị chi phối bởi cảm xúc và tin tức.</p>
+    <br>
+    <p style="color:var(--accent-gold);font-weight:600;">Mục tiêu của lộ trình này: giúp bạn TƯ DUY như Smart Money, dù vốn bạn nhỏ.</p>
+  </div>
+</section>
+
+<!-- ===================== SECTION 2: TÂM LÝ GIAO DỊCH ===================== -->
+<section class="section" id="section2">
+  <div class="section-badge" style="background:var(--accent-gold-dim);color:var(--accent-gold);">
+    Phần 02 — Quan Trọng Nhất
+  </div>
+  <h2>Tư Duy & Tâm Lý Giao Dịch</h2>
+  <p class="section-intro">90% trader thua lỗ không phải vì thiếu kiến thức kỹ thuật, mà vì <strong>không kiểm soát được tâm lý</strong>. Đây là phần quan trọng nhất mà hầu hết người mới bỏ qua.</p>
+
+  <div class="highlight-box gold">
+    <h3>Trading là Marathon, không phải Sprint</h3>
+    <p>Nhiều người bước vào crypto với ảo tưởng "x10 tài khoản trong 1 tháng". Sự thật phũ phàng:</p>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:8px 0;">❌ <strong>Ảo tưởng:</strong> "Tôi sẽ biến $1,000 thành $100,000 trong 3 tháng"</li>
+      <li style="padding:8px 0;">✅ <strong>Thực tế:</strong> Một trader giỏi kiếm 2-5% lợi nhuận ổn định mỗi tháng đã là xuất sắc</li>
+      <li style="padding:8px 0;">❌ <strong>Ảo tưởng:</strong> "Tôi chỉ cần 1 con coin x100 là đổi đời"</li>
+      <li style="padding:8px 0;">✅ <strong>Thực tế:</strong> Lợi nhuận bền vững đến từ hàng trăm lệnh nhỏ với kỷ luật sắt</li>
+      <li style="padding:8px 0;">❌ <strong>Ảo tưởng:</strong> "Trader giỏi thắng mọi lệnh"</li>
+      <li style="padding:8px 0;">✅ <strong>Thực tế:</strong> Trader giỏi chỉ thắng 40-60% lệnh, nhưng lệnh thắng > lệnh thua</li>
+    </ul>
+  </div>
+
+  <h3 style="font-family:var(--font-display);font-size:1.5rem;margin:48px 0 24px;color:var(--accent-gold);">7 Bước Luyện Tâm Lý Giao Dịch</h3>
+
+  <div class="step-grid">
+    <div class="step-card">
+      <div class="step-num">01</div>
+      <h4>Bước 1: Chấp nhận thua lỗ là CHI PHÍ KINH DOANH</h4>
+      <p>Mở nhà hàng phải trả tiền thuê mặt bằng. Trading cũng vậy — stop loss là "tiền thuê" để bạn ở lại thị trường. Không có trader nào thắng 100% lệnh. Hãy xem mỗi lệnh thua là một khoản chi phí đã được tính trước, không phải thất bại.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">02</div>
+      <h4>Bước 2: Tách CẢM XÚC khỏi giao dịch</h4>
+      <p>Khi bạn vào lệnh và tim đập nhanh, tay run — đó là dấu hiệu bạn đang dùng quá nhiều vốn hoặc không có kế hoạch rõ ràng. <strong>Một lệnh tốt phải khiến bạn cảm thấy "nhàm chán"</strong>, vì mọi thứ đã được tính toán trước. Nếu bạn cảm thấy phấn khích khi vào lệnh, hãy dừng lại và tự hỏi: "Mình đang trading hay đang đánh bạc?"</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">03</div>
+      <h4>Bước 3: Tuân thủ KẾ HOẠCH giao dịch</h4>
+      <p>Viết kế hoạch TRƯỚC khi vào lệnh: điểm vào, stop loss, take profit, khối lượng. Rồi <strong>tuân thủ tuyệt đối</strong>. Không thay đổi giữa chừng vì cảm xúc. Không dời stop loss xa hơn. Không thêm tiền vào lệnh đang thua. Kế hoạch là "boss" của bạn.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">04</div>
+      <h4>Bước 4: Kiên nhẫn chờ SETUP hoàn hảo</h4>
+      <p>Trader giỏi dành 90% thời gian CHỜ ĐỢI và chỉ 10% thời gian giao dịch. Giống như thợ săn — không phải con mồi nào cũng bắn. Chỉ bắn khi chắc chắn. <strong>"Không có setup = Không có lệnh"</strong>. Ngồi không cũng là một vị thế giao dịch tốt.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">05</div>
+      <h4>Bước 5: Ghi NHẬT KÝ giao dịch</h4>
+      <p>Mỗi lệnh đều ghi lại: lý do vào, điểm vào/ra, kết quả, cảm xúc lúc đó, bài học rút ra. Sau 100 lệnh, bạn sẽ thấy PATTERN trong sai lầm của mình. Đó là vàng. Journal là mentor tốt nhất, miễn phí, và luôn trung thực với bạn.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">06</div>
+      <h4>Bước 6: Nghỉ ngơi sau CHUỖI THUA</h4>
+      <p>Thua 3 lệnh liên tiếp? <strong>TẮT MÁY. ĐI RA NGOÀI.</strong> Đừng cố gỡ. Revenge trading (giao dịch trả thù) là con đường nhanh nhất để cháy tài khoản. Nghỉ ít nhất 24h, review lại journal, tìm nguyên nhân, rồi mới quay lại.</p>
+    </div>
+    <div class="step-card">
+      <div class="step-num">07</div>
+      <h4>Bước 7: Liên tục HỌC HỎI và cải thiện</h4>
+      <p>Thị trường thay đổi liên tục. Strategy hoạt động hôm nay có thể thất bại ngày mai. <strong>Trader giỏi là người học nhanh nhất, không phải người thông minh nhất.</strong> Đọc sách, tham gia cộng đồng chất lượng, và quan trọng nhất: học từ chính sai lầm của mình.</p>
+    </div>
+  </div>
+
+  <h3 style="font-family:var(--font-display);font-size:1.5rem;margin:48px 0 24px;color:var(--accent-bear);">Các Tâm Lý Nguy Hiểm Thường Gặp Ở Trader</h3>
+
+  <div class="psych-grid">
+    <div class="psych-card">
+      <div class="psych-icon">😱</div>
+      <h4 style="color:var(--accent-bear)">FOMO</h4>
+      <p><strong>Fear Of Missing Out</strong> — Sợ bỏ lỡ cơ hội. Thấy coin tăng 50% → nhảy vào mua ngay đỉnh. Kết quả: mua đỉnh, kẹp hàng. <em>Cách khắc phục: Luôn nhớ "thị trường luôn có cơ hội mới". Bỏ lỡ 1 lệnh không sao, cháy tài khoản mới là vấn đề.</em></p>
+    </div>
+    <div class="psych-card">
+      <div class="psych-icon">😤</div>
+      <h4 style="color:var(--accent-bear)">Revenge Trading</h4>
+      <p><strong>Giao dịch trả thù.</strong> Thua lệnh → tức giận → vào lệnh ngay để gỡ → thua tiếp → vào tiếp... Vòng xoáy chết người. <em>Cách khắc phục: Quy tắc 3 lệnh — thua 3 lệnh liên tiếp thì nghỉ.</em></p>
+    </div>
+    <div class="psych-card">
+      <div class="psych-icon">🔄</div>
+      <h4 style="color:var(--accent-bear)">Overtrading</h4>
+      <p><strong>Giao dịch quá nhiều.</strong> Ngồi trước màn hình cả ngày, thấy chart nào cũng muốn vào lệnh. Phí giao dịch + spread ăn mòn tài khoản. <em>Cách khắc phục: Giới hạn số lệnh/ngày (ví dụ tối đa 2-3 lệnh).</em></p>
+    </div>
+    <div class="psych-card">
+      <div class="psych-icon">🔍</div>
+      <h4 style="color:var(--accent-bear)">Confirmation Bias</h4>
+      <p><strong>Thiên kiến xác nhận.</strong> Đã quyết mua → chỉ tìm tin tốt để "xác nhận" mình đúng, bỏ qua mọi dấu hiệu nguy hiểm. <em>Cách khắc phục: Luôn tự hỏi "nếu mình sai thì sao?" trước mỗi lệnh.</em></p>
+    </div>
+    <div class="psych-card">
+      <div class="psych-icon">😰</div>
+      <h4 style="color:var(--accent-bear)">Loss Aversion</h4>
+      <p><strong>Sợ thua lỗ.</strong> Không dám cắt lỗ vì sợ "chốt lỗ". Ôm lệnh thua từ -5% đến -50% rồi -90%. Hoặc chốt lời quá sớm vì sợ mất lợi nhuận. <em>Cách khắc phục: Đặt stop loss và take profit trước khi vào lệnh.</em></p>
+    </div>
+    <div class="psych-card">
+      <div class="psych-icon">🐑</div>
+      <h4 style="color:var(--accent-bear)">Tâm Lý Bầy Đàn</h4>
+      <p><strong>Làm theo đám đông.</strong> KOL nói mua → mua. Twitter hype → mua. Ai cũng mua → mua. Không có phân tích riêng. <em>Cách khắc phục: Tự phân tích trước, rồi mới tham khảo ý kiến khác.</em></p>
+    </div>
+  </div>
+
+  <div class="highlight-box gold" style="margin-top:48px;">
+    <h3>🏆 CHÉN THÁNH Thực Sự Trong Trading</h3>
+    <p>Nhiều trader mới tốn hàng năm trời tìm kiếm "chén thánh" — một indicator thần kỳ, một strategy thắng 100%, một bot tự động in tiền. <strong>Nó không tồn tại.</strong></p>
+    <br>
+    <p style="font-size:1.2rem;color:var(--accent-gold);font-weight:600;font-family:var(--font-display);">"Chén thánh thật sự = Quản Trị Rủi Ro + Kỷ Luật Tâm Lý"</p>
+    <br>
+    <p>Bạn có thể thắng chỉ 40% số lệnh nhưng vẫn có lãi, nếu:</p>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">✅ Mỗi lệnh thua chỉ mất 1-2% tài khoản</li>
+      <li style="padding:6px 0;">✅ Mỗi lệnh thắng kiếm 3-6% tài khoản (R:R tốt)</li>
+      <li style="padding:6px 0;">✅ Bạn không revenge trade sau chuỗi thua</li>
+      <li style="padding:6px 0;">✅ Bạn tuân thủ kế hoạch 100%</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bear)">🔥</span> Chiến Thắng Lòng Tham</h3>
+    <p>Lòng tham là kẻ thù số 1 của trader. Nó biểu hiện qua:</p>
+    <ul>
+      <li><strong>Dùng đòn bẩy quá cao:</strong> x50, x100 để "nhanh giàu" → 1 nhịp ngược là cháy tài khoản</li>
+      <li><strong>Không chốt lời:</strong> Đang lãi 50% nhưng muốn 100% → giá quay đầu → lỗ</li>
+      <li><strong>All-in một lệnh:</strong> "Chắc chắn thắng" → mất tất cả</li>
+      <li><strong>Tăng size sau chuỗi thắng:</strong> Overconfident → 1 lệnh thua xóa sạch mọi lợi nhuận</li>
+    </ul>
+    <br>
+    <p><strong>Cách kiểm soát:</strong></p>
+    <ul>
+      <li>Đặt take profit TRƯỚC khi vào lệnh — và tuân thủ</li>
+      <li>Giới hạn đòn bẩy tối đa x3-5 cho người mới</li>
+      <li>Không bao giờ risk quá 2% tài khoản cho 1 lệnh</li>
+      <li>Nhớ: "Tiền kiếm được phải GIỮ được mới là tiền của mình"</li>
+    </ul>
+  </div>
+
+  <div class="chart-container">
+    <h4>Tỷ lệ ảnh hưởng đến kết quả Trading</h4>
+    <div id="psychChart" class="chart-box"></div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 3: PRICE ACTION ===================== -->
+<section class="section" id="section3">
+  <div class="section-badge" style="background:var(--accent-bull-dim);color:var(--accent-bull);">
+    Phần 03 — Kỹ Thuật
+  </div>
+  <h2>Price Action — Ngôn Ngữ Của Thị Trường</h2>
+  <p class="section-intro">Price Action là nghệ thuật đọc biểu đồ giá "trần trụi" — không indicator, không đường trung bình, chỉ có nến và cấu trúc giá. Đây là kỹ năng nền tảng mà mọi trader cần thành thạo.</p>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bull)">📊</span> Price Action là gì?</h3>
+    <p><strong>Price Action = Hành động giá.</strong> Thay vì dựa vào hàng chục indicator phức tạp, bạn đọc trực tiếp cách giá di chuyển trên biểu đồ để đưa ra quyết định.</p>
+    <br>
+    <p><strong>Tại sao nó quan trọng nhất?</strong></p>
+    <ul>
+      <li>Mọi indicator đều được TÍNH TỪ giá → Price Action là nguồn gốc của mọi thứ</li>
+      <li>Indicator cho tín hiệu TRỄ, Price Action cho tín hiệu THỜI GIAN THỰC</li>
+      <li>Hoạt động ở mọi thị trường: crypto, forex, chứng khoán, hàng hóa</li>
+      <li>Không bị phụ thuộc vào công cụ hay phần mềm nào</li>
+      <li>Giúp bạn hiểu TÂM LÝ đám đông đang diễn ra</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">🕯️</span> Nến Nhật (Candlestick) — Chữ cái đầu tiên</h3>
+    <p>Mỗi cây nến kể một câu chuyện về cuộc chiến giữa phe mua và phe bán trong một khoảng thời gian:</p>
+
+    <!-- SVG Candlestick Anatomy -->
+    <svg class="svg-illust" viewBox="0 0 800 310" xmlns="http://www.w3.org/2000/svg" style="margin:24px auto;">
+      <!-- Bullish candle -->
+      <line x1="200" y1="40" x2="200" y2="250" stroke="#22c55e" stroke-width="2"/>
+      <rect x="168" y="90" width="64" height="110" rx="4" fill="#22c55e" opacity="0.8"/>
+      <text x="200" y="28" fill="#22c55e" text-anchor="middle" font-family="JetBrains Mono" font-size="11">Giá cao nhất (High)</text>
+      <text x="200" y="268" fill="#22c55e" text-anchor="middle" font-family="JetBrains Mono" font-size="11">Giá thấp nhất (Low)</text>
+      <text x="160" y="95" fill="#94a3b8" text-anchor="end" font-family="JetBrains Mono" font-size="11">Giá đóng (Close) →</text>
+      <text x="160" y="205" fill="#94a3b8" text-anchor="end" font-family="JetBrains Mono" font-size="11">Giá mở (Open) →</text>
+      <line x1="162" y1="90" x2="166" y2="90" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+      <line x1="162" y1="200" x2="166" y2="200" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+      <text x="200" y="296" fill="#22c55e" text-anchor="middle" font-family="Space Grotesk" font-size="14" font-weight="600">NẾN TĂNG (Bullish)</text>
+
+      <!-- Bearish candle -->
+      <line x1="580" y1="40" x2="580" y2="250" stroke="#ef4444" stroke-width="2"/>
+      <rect x="548" y="90" width="64" height="110" rx="4" fill="#ef4444" opacity="0.8"/>
+      <text x="580" y="28" fill="#ef4444" text-anchor="middle" font-family="JetBrains Mono" font-size="11">Giá cao nhất (High)</text>
+      <text x="580" y="268" fill="#ef4444" text-anchor="middle" font-family="JetBrains Mono" font-size="11">Giá thấp nhất (Low)</text>
+      <text x="620" y="95" fill="#94a3b8" font-family="JetBrains Mono" font-size="11">← Giá mở (Open)</text>
+      <text x="620" y="205" fill="#94a3b8" font-family="JetBrains Mono" font-size="11">← Giá đóng (Close)</text>
+      <line x1="614" y1="90" x2="618" y2="90" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+      <line x1="614" y1="200" x2="618" y2="200" stroke="#94a3b8" stroke-width="1" stroke-dasharray="4"/>
+      <text x="580" y="296" fill="#ef4444" text-anchor="middle" font-family="Space Grotesk" font-size="14" font-weight="600">NẾN GIẢM (Bearish)</text>
+    </svg>
+
+    <p><strong>Các mẫu nến quan trọng cần nhớ:</strong></p>
+    <table class="comp-table">
+      <tr><th>Mẫu nến</th><th>Hình dáng</th><th>Ý nghĩa</th></tr>
+      <tr><td><strong>Doji</strong></td><td>Thân rất nhỏ, bóng hai bên dài</td><td>Phe mua và bán cân bằng → có thể đảo chiều</td></tr>
+      <tr><td><strong>Hammer</strong></td><td>Thân nhỏ ở trên, bóng dưới dài</td><td>Xuất hiện ở đáy → tín hiệu đảo chiều tăng</td></tr>
+      <tr><td><strong>Shooting Star</strong></td><td>Thân nhỏ ở dưới, bóng trên dài</td><td>Xuất hiện ở đỉnh → tín hiệu đảo chiều giảm</td></tr>
+      <tr><td><strong>Engulfing</strong></td><td>Nến sau "nuốt" hoàn toàn nến trước</td><td>Tín hiệu đảo chiều mạnh (tăng hoặc giảm)</td></tr>
+      <tr><td><strong>Pin Bar</strong></td><td>Bóng nến rất dài một phía, thân nhỏ</td><td>Giá bị từ chối mạnh tại một vùng → đảo chiều</td></tr>
+      <tr><td><strong>Inside Bar</strong></td><td>Nến sau nằm gọn trong nến trước</td><td>Thị trường đang nén lại, sắp breakout</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">🧱</span> Vùng Hỗ Trợ & Kháng Cự (Support & Resistance)</h3>
+    <p>Đây là khái niệm CƠ BẢN NHẤT và QUAN TRỌNG NHẤT trong Price Action:</p>
+    <br>
+    <p><strong style="color:var(--accent-bull)">Hỗ trợ (Support):</strong> Vùng giá mà phe mua đủ mạnh để ngăn giá giảm thêm. Giá "nảy" lên từ vùng này. Ví dụ: Bitcoin giảm về $60,000 rồi bật tăng 3 lần → $60,000 là vùng hỗ trợ mạnh.</p>
+    <br>
+    <p><strong style="color:var(--accent-bear)">Kháng cự (Resistance):</strong> Vùng giá mà phe bán đủ mạnh để ngăn giá tăng thêm. Giá bị "đẩy" xuống từ vùng này. Ví dụ: Bitcoin tăng lên $70,000 rồi bị đẩy xuống 3 lần → $70,000 là vùng kháng cự mạnh.</p>
+
+    <!-- S/R illustration -->
+    <svg class="svg-illust" viewBox="0 0 700 310" xmlns="http://www.w3.org/2000/svg" style="margin:24px auto;">
+      <!-- Resistance zone -->
+      <rect x="50" y="40" width="520" height="30" rx="4" fill="#ef4444" opacity="0.12"/>
+      <line x1="50" y1="55" x2="570" y2="55" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="8,4"/>
+      <text x="585" y="60" fill="#ef4444" font-family="JetBrains Mono" font-size="12" font-weight="600">KHÁNG CỰ</text>
+
+      <!-- Support zone -->
+      <rect x="50" y="230" width="520" height="30" rx="4" fill="#22c55e" opacity="0.12"/>
+      <line x1="50" y1="245" x2="570" y2="245" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="8,4"/>
+      <text x="585" y="250" fill="#22c55e" font-family="JetBrains Mono" font-size="12" font-weight="600">HỖ TRỢ</text>
+
+      <!-- Price bouncing -->
+      <polyline points="80,245 130,120 170,55 200,100 250,245 300,160 340,55 380,130 430,245 480,180 520,55 555,120 580,200"
+        fill="none" stroke="#06b6d4" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- Bounce arrows -->
+      <circle cx="80" cy="245" r="5" fill="#22c55e"/>
+      <circle cx="250" cy="245" r="5" fill="#22c55e"/>
+      <circle cx="430" cy="245" r="5" fill="#22c55e"/>
+      <circle cx="170" cy="55" r="5" fill="#ef4444"/>
+      <circle cx="340" cy="55" r="5" fill="#ef4444"/>
+      <circle cx="520" cy="55" r="5" fill="#ef4444"/>
+      <text x="330" y="300" fill="#94a3b8" text-anchor="middle" font-family="JetBrains Mono" font-size="11">Giá dao động giữa Hỗ trợ và Kháng cự</text>
+    </svg>
+
+    <p><strong>Cách vẽ vùng S/R đúng:</strong></p>
+    <ul>
+      <li>Vẽ thành VÙNG (zone), không phải đường kẻ chính xác — giá hiếm khi chạm đúng 1 mức</li>
+      <li>Ưu tiên timeframe lớn (4H, Daily, Weekly) — vùng càng lớn càng đáng tin</li>
+      <li>Vùng được test nhiều lần → càng mạnh</li>
+      <li>Vùng bị phá vỡ (breakout) → hỗ trợ thành kháng cự và ngược lại (S/R flip)</li>
+    </ul>
+    <br>
+    <div class="highlight-box cyan">
+      <h3>S/R Flip — Khái niệm quan trọng</h3>
+      <p>Khi vùng hỗ trợ bị phá vỡ, nó trở thành kháng cự mới. Ngược lại, khi vùng kháng cự bị vượt qua, nó trở thành hỗ trợ mới. Đây là một trong những setup giao dịch đáng tin cậy nhất.</p>
+      <p style="margin-top:8px;"><em>Ví dụ: BTC có hỗ trợ $60,000 → bị phá xuống → giá quay lại test $60,000 nhưng không vượt qua được → $60,000 giờ là kháng cự → Short tại đây.</em></p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">📦</span> Vùng Demand & Supply</h3>
+    <p><strong>Demand (Cầu)</strong> và <strong>Supply (Cung)</strong> giống S/R nhưng có sự khác biệt quan trọng:</p>
+    <table class="comp-table">
+      <tr><th>S/R truyền thống</th><th>Demand / Supply</th></tr>
+      <tr><td>Là vùng giá đã được test nhiều lần</td><td>Là vùng giá nơi có lệnh chờ lớn (pending orders)</td></tr>
+      <tr><td>Yếu dần khi bị test nhiều</td><td>Mạnh nhất khi CHƯA được test (fresh zone)</td></tr>
+      <tr><td>Xác định từ điểm nảy lại</td><td>Xác định từ nơi giá BÙNG NỔ rời đi</td></tr>
+    </table>
+    <br>
+    <p><strong>Cách xác định vùng Demand (vùng cầu — giá sẽ tăng):</strong></p>
+    <ul>
+      <li>Tìm vùng giá đi ngang (base) → sau đó BÙNG NỔ TĂNG mạnh</li>
+      <li>Nến cuối cùng trước khi bùng nổ = vùng Demand</li>
+      <li>Khi giá quay lại test vùng này → cơ hội MUA</li>
+    </ul>
+    <br>
+    <p><strong>Cách xác định vùng Supply (vùng cung — giá sẽ giảm):</strong></p>
+    <ul>
+      <li>Tìm vùng giá đi ngang (base) → sau đó SỤP ĐỔ mạnh</li>
+      <li>Nến cuối cùng trước khi sụp đổ = vùng Supply</li>
+      <li>Khi giá quay lại test vùng này → cơ hội BÁN</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">📈</span> Volume — Nhiên liệu của xu hướng</h3>
+    <p><strong>Volume (Khối lượng giao dịch)</strong> cho biết có bao nhiêu tiền đang tham gia vào thị trường. Giá là hướng đi, Volume là ĐỘNG LỰC đằng sau:</p>
+    <br>
+    <p><strong>Quy tắc vàng:</strong></p>
+    <ul>
+      <li><span class="tag tag-green">Giá tăng + Volume tăng</span> = Xu hướng tăng MẠNH, đáng tin cậy</li>
+      <li><span class="tag tag-red">Giá tăng + Volume giảm</span> = Xu hướng tăng YẾU, có thể đảo chiều</li>
+      <li><span class="tag tag-green">Giá giảm + Volume tăng</span> = Xu hướng giảm MẠNH, đáng tin cậy</li>
+      <li><span class="tag tag-red">Giá giảm + Volume giảm</span> = Lực bán đang cạn kiệt, có thể đảo chiều tăng</li>
+    </ul>
+    <br>
+    <div class="highlight-box gold">
+      <h3>Volume Divergence — Phân kỳ khối lượng</h3>
+      <p>Khi giá tạo đỉnh MỚI CAO HƠN nhưng Volume lại THẤP HƠN đỉnh trước → đây là dấu hiệu cảnh báo xu hướng sắp đảo chiều. Smart money đang rút ra trong khi retail vẫn đang mua. Ngược lại cũng tương tự cho đáy.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">🏗️</span> Cấu Trúc Xu Hướng Thị Trường — Đỉnh & Đáy</h3>
+    <p>Đây là kỹ năng QUAN TRỌNG NHẤT trong Price Action — xác định thị trường đang tăng, giảm hay đi ngang:</p>
+
+    <!-- Trend structure SVG -->
+    <svg class="svg-illust" viewBox="0 0 700 350" xmlns="http://www.w3.org/2000/svg" style="margin:24px auto;">
+      <!-- Uptrend -->
+      <text x="120" y="20" fill="#22c55e" font-family="Space Grotesk" font-size="14" font-weight="600" text-anchor="middle">UPTREND</text>
+      <polyline points="20,280 60,200 90,240 140,140 170,190 230,60"
+        fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="60" cy="200" r="4" fill="#22c55e"/>
+      <circle cx="140" cy="140" r="4" fill="#22c55e"/>
+      <circle cx="90" cy="240" r="4" fill="#22c55e"/>
+      <circle cx="170" cy="190" r="4" fill="#22c55e"/>
+      <text x="60" y="195" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">HH</text>
+      <text x="140" y="135" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">HH</text>
+      <text x="90" y="255" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">HL</text>
+      <text x="170" y="205" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">HL</text>
+
+      <!-- Downtrend -->
+      <text x="400" y="20" fill="#ef4444" font-family="Space Grotesk" font-size="14" font-weight="600" text-anchor="middle">DOWNTREND</text>
+      <polyline points="310,60 350,140 380,100 430,200 460,160 520,290"
+        fill="none" stroke="#ef4444" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="350" cy="140" r="4" fill="#ef4444"/>
+      <circle cx="430" cy="200" r="4" fill="#ef4444"/>
+      <circle cx="380" cy="100" r="4" fill="#ef4444"/>
+      <circle cx="460" cy="160" r="4" fill="#ef4444"/>
+      <text x="380" y="95" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">LH</text>
+      <text x="460" y="155" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">LH</text>
+      <text x="350" y="155" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">LL</text>
+      <text x="430" y="215" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">LL</text>
+
+      <!-- Sideways -->
+      <text x="630" y="20" fill="#f59e0b" font-family="Space Grotesk" font-size="14" font-weight="600" text-anchor="middle">SIDEWAYS</text>
+      <rect x="565" y="100" width="130" height="150" rx="4" fill="#f59e0b" opacity="0.06"/>
+      <line x1="565" y1="120" x2="695" y2="120" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4"/>
+      <line x1="565" y1="230" x2="695" y2="230" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4"/>
+      <polyline points="570,200 590,130 610,210 630,125 650,220 670,130 690,190"
+        fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-linejoin="round"/>
+
+      <!-- Labels -->
+      <text x="120" y="340" fill="#22c55e" font-family="JetBrains Mono" font-size="10" text-anchor="middle">Higher Highs + Higher Lows</text>
+      <text x="400" y="340" fill="#ef4444" font-family="JetBrains Mono" font-size="10" text-anchor="middle">Lower Highs + Lower Lows</text>
+      <text x="630" y="340" fill="#f59e0b" font-family="JetBrains Mono" font-size="10" text-anchor="middle">Giá dao động trong range</text>
+    </svg>
+
+    <ul>
+      <li><strong style="color:var(--accent-bull)">Uptrend (Xu hướng tăng):</strong> Đỉnh sau cao hơn đỉnh trước (Higher High - HH) + Đáy sau cao hơn đáy trước (Higher Low - HL)</li>
+      <li><strong style="color:var(--accent-bear)">Downtrend (Xu hướng giảm):</strong> Đỉnh sau thấp hơn đỉnh trước (Lower High - LH) + Đáy sau thấp hơn đáy trước (Lower Low - LL)</li>
+      <li><strong style="color:var(--accent-gold)">Sideways (Đi ngang):</strong> Giá dao động qua lại trong một phạm vi, không tạo đỉnh đáy rõ ràng</li>
+    </ul>
+    <br>
+    <div class="highlight-box green">
+      <h3>Break of Structure (BOS) & Change of Character (CHoCH)</h3>
+      <p><strong>BOS — Phá vỡ cấu trúc:</strong> Trong uptrend, khi giá vượt qua đỉnh cũ (HH) → BOS xác nhận xu hướng vẫn tiếp tục. Đây là tín hiệu xu hướng vẫn còn mạnh.</p>
+      <br>
+      <p><strong>CHoCH — Thay đổi tính chất:</strong> Trong uptrend, khi giá phá vỡ đáy gần nhất (HL) → CHoCH cảnh báo xu hướng có thể đảo chiều từ tăng sang giảm. Đây là tín hiệu QUAN TRỌNG để bạn thay đổi chiến lược.</p>
+      <br>
+      <p style="color:var(--accent-gold)"><em>Quy tắc đơn giản: BOS = xu hướng tiếp diễn. CHoCH = xu hướng có thể đảo chiều.</em></p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== SECTION 4: QUẢN LÝ VỐN ===================== -->
+<section class="section" id="section4">
+  <div class="section-badge" style="background:var(--accent-bear-dim);color:var(--accent-bear);">
+    Phần 04 — Sống Sót
+  </div>
+  <h2>Quản Lý Vốn & Rủi Ro</h2>
+  <p class="section-intro">Bạn có thể có strategy tốt nhất thế giới, nhưng nếu quản lý vốn tệ, bạn vẫn sẽ cháy tài khoản. Quản lý vốn quyết định bạn SỐNG hay CHẾT trên thị trường.</p>
+
+  <div class="highlight-box red">
+    <h3>Quy Tắc Vàng: 1-2% Mỗi Lệnh</h3>
+    <p style="font-size:1.1rem;"><strong>Không bao giờ rủi ro quá 1-2% tổng tài khoản cho một lệnh duy nhất.</strong></p>
+    <br>
+    <p>Ví dụ: Tài khoản $10,000 → Mỗi lệnh chỉ được phép thua tối đa $100-200. Nghĩa là nếu stop loss kích hoạt, bạn chỉ mất $100-200, không phải $1,000 hay $5,000.</p>
+    <br>
+    <p>Tại sao? Vì dù thua 10 lệnh liên tiếp (rất khó xảy ra), bạn chỉ mất 10-20% tài khoản và vẫn có thể phục hồi. Nhưng nếu mỗi lệnh risk 10%, chỉ cần 5 lệnh thua là mất 50%.</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">⚖️</span> Risk:Reward Ratio (Tỷ lệ R:R)</h3>
+    <p>R:R cho biết bạn kiếm được bao nhiêu so với số tiền bạn chấp nhận mất:</p>
+    <table class="comp-table">
+      <tr><th>R:R</th><th>Ý nghĩa</th><th>Win Rate cần thiết để hòa vốn</th></tr>
+      <tr><td><strong>1:1</strong></td><td>Thua $100, thắng $100</td><td>Cần thắng > 50% lệnh</td></tr>
+      <tr><td><strong style="color:var(--accent-gold)">1:2</strong></td><td>Thua $100, thắng $200</td><td>Cần thắng > 33% lệnh</td></tr>
+      <tr><td><strong style="color:var(--accent-bull)">1:3</strong></td><td>Thua $100, thắng $300</td><td>Cần thắng > 25% lệnh</td></tr>
+    </table>
+    <br>
+    <p style="color:var(--accent-gold);font-weight:600;">Luôn nhắm R:R tối thiểu 1:2. Nghĩa là nếu bạn sẵn sàng thua $100, thì target lợi nhuận phải ít nhất $200.</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">🧮</span> Position Sizing — Cách tính khối lượng lệnh</h3>
+    <p><strong>Công thức đơn giản:</strong></p>
+    <div style="background:rgba(6,182,212,0.08);border:1px solid rgba(6,182,212,0.2);border-radius:12px;padding:20px;margin:16px 0;font-family:var(--font-mono);text-align:center;">
+      <p style="color:var(--accent-cyan);font-size:1.1rem;">Position Size = (Tài khoản × % Rủi ro) ÷ Khoảng cách Stop Loss</p>
+    </div>
+    <p><strong>Ví dụ thực tế:</strong></p>
+    <ul>
+      <li>Tài khoản: $10,000</li>
+      <li>Rủi ro chấp nhận: 1% = $100</li>
+      <li>Mua BTC ở $65,000, Stop Loss ở $64,000 (khoảng cách: $1,000)</li>
+      <li>Position Size = $100 ÷ $1,000 = 0.1 BTC (tương đương $6,500)</li>
+    </ul>
+    <p style="margin-top:12px;">Dù BTC chạm stop loss, bạn chỉ mất đúng $100 (1% tài khoản). An toàn.</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bull)">🛡️</span> Stop Loss — Người bạn tốt nhất</h3>
+    <p>Stop Loss KHÔNG phải kẻ thù. Nó là <strong>bảo hiểm nhân thọ cho tài khoản</strong> của bạn.</p>
+    <ul>
+      <li>LUÔN đặt Stop Loss trước khi vào lệnh — không ngoại lệ</li>
+      <li>Đặt ở vị trí HỢP LÝ (dưới vùng hỗ trợ, trên vùng kháng cự), không phải vị trí ngẫu nhiên</li>
+      <li>KHÔNG BAO GIỜ dời Stop Loss xa hơn — đó là biểu hiện của sợ hãi và hy vọng</li>
+      <li>Có thể dời Stop Loss VỀ GIÁ VỐN (breakeven) khi lệnh đã có lãi</li>
+    </ul>
+  </div>
+
+  <div class="chart-container">
+    <h4>Bảng sự thật: Mất bao nhiêu % → Cần lãi bao nhiêu % để hòa vốn?</h4>
+    <div id="drawdownChart" class="chart-box"></div>
+  </div>
+
+  <div class="highlight-box red">
+    <h3>Đừng bao giờ ALL-IN</h3>
+    <p>All-in (bỏ tất cả vốn vào 1 lệnh) là hành động tự sát tài chính. Dù bạn "chắc chắn" 99%, vẫn có 1% bạn sai. Và 1% đó sẽ xóa sạch tài khoản.</p>
+    <br>
+    <p><strong>Quy tắc phân bổ vốn cho người mới:</strong></p>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">📌 Tối đa 2-3 lệnh mở cùng lúc</li>
+      <li style="padding:6px 0;">📌 Mỗi lệnh risk 1-2% tài khoản</li>
+      <li style="padding:6px 0;">📌 Tổng rủi ro tất cả lệnh mở không quá 5%</li>
+      <li style="padding:6px 0;">📌 Giữ ít nhất 50% tài khoản ở dạng tiền mặt (USDT)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================== SECTION 5: KẾ HOẠCH GIAO DỊCH ===================== -->
+<section class="section" id="section5">
+  <div class="section-badge" style="background:var(--accent-purple-dim);color:var(--accent-purple);">
+    Phần 05 — Hệ Thống
+  </div>
+  <h2>Xây Dựng Kế Hoạch Giao Dịch</h2>
+  <p class="section-intro">Trading không có kế hoạch = lái xe không có bản đồ. Bạn có thể đi xa, nhưng không biết đi đâu.</p>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">📋</span> Checklist Trước Khi Vào Lệnh</h3>
+    <ul class="checklist">
+      <li>Xác định xu hướng chính trên timeframe lớn (D1, H4)</li>
+      <li>Tìm vùng giá quan trọng (S/R, Demand/Supply)</li>
+      <li>Giá đang ở vùng có lợi thế? (mua ở support, bán ở resistance)</li>
+      <li>Có tín hiệu Price Action xác nhận? (nến đảo chiều, BOS, CHoCH)</li>
+      <li>Volume có xác nhận xu hướng không?</li>
+      <li>Đã xác định chính xác điểm Stop Loss?</li>
+      <li>R:R có ít nhất 1:2 không?</li>
+      <li>Position size đã tính đúng quy tắc 1-2%?</li>
+      <li>Tâm lý có ổn định? Không đang FOMO, revenge, hay quá tự tin?</li>
+      <li>Đã ghi kế hoạch vào nhật ký giao dịch?</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">🔄</span> Quy Trình 5 Bước Vào Lệnh</h3>
+    <!-- 5 step process SVG -->
+    <svg class="svg-illust" viewBox="0 0 700 100" xmlns="http://www.w3.org/2000/svg" style="margin:16px auto;">
+      <!-- Connecting line -->
+      <line x1="70" y1="40" x2="630" y2="40" stroke="#1e293b" stroke-width="3"/>
+
+      <!-- Steps -->
+      <circle cx="70" cy="40" r="22" fill="#06b6d4" opacity="0.2" stroke="#06b6d4" stroke-width="2"/>
+      <text x="70" y="45" fill="#06b6d4" font-family="Space Grotesk" font-size="14" font-weight="700" text-anchor="middle">1</text>
+      <text x="70" y="80" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">XÁC ĐỊNH</text>
+      <text x="70" y="92" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">XU HƯỚNG</text>
+
+      <circle cx="210" cy="40" r="22" fill="#a855f7" opacity="0.2" stroke="#a855f7" stroke-width="2"/>
+      <text x="210" y="45" fill="#a855f7" font-family="Space Grotesk" font-size="14" font-weight="700" text-anchor="middle">2</text>
+      <text x="210" y="80" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">TÌM VÙNG</text>
+      <text x="210" y="92" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">GIÁ</text>
+
+      <circle cx="350" cy="40" r="22" fill="#f59e0b" opacity="0.2" stroke="#f59e0b" stroke-width="2"/>
+      <text x="350" y="45" fill="#f59e0b" font-family="Space Grotesk" font-size="14" font-weight="700" text-anchor="middle">3</text>
+      <text x="350" y="80" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">CHỜ TÍN</text>
+      <text x="350" y="92" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">HIỆU</text>
+
+      <circle cx="490" cy="40" r="22" fill="#22c55e" opacity="0.2" stroke="#22c55e" stroke-width="2"/>
+      <text x="490" y="45" fill="#22c55e" font-family="Space Grotesk" font-size="14" font-weight="700" text-anchor="middle">4</text>
+      <text x="490" y="80" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">VÀO</text>
+      <text x="490" y="92" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">LỆNH</text>
+
+      <circle cx="630" cy="40" r="22" fill="#ef4444" opacity="0.2" stroke="#ef4444" stroke-width="2"/>
+      <text x="630" y="45" fill="#ef4444" font-family="Space Grotesk" font-size="14" font-weight="700" text-anchor="middle">5</text>
+      <text x="630" y="80" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">QUẢN LÝ</text>
+      <text x="630" y="92" fill="#94a3b8" font-family="JetBrains Mono" font-size="9" text-anchor="middle">LỆNH</text>
+    </svg>
+
+    <ul>
+      <li><strong>Bước 1 — Xác định xu hướng:</strong> Nhìn D1/H4 — thị trường đang uptrend, downtrend hay sideways? Chỉ giao dịch THEO xu hướng chính.</li>
+      <li><strong>Bước 2 — Tìm vùng giá:</strong> Xác định vùng S/R hoặc Demand/Supply gần nhất nơi giá có thể phản ứng.</li>
+      <li><strong>Bước 3 — Chờ tín hiệu:</strong> Giá chạm vùng → CHỜ nến xác nhận (pin bar, engulfing, BOS...). KHÔNG vào lệnh khi chưa có tín hiệu.</li>
+      <li><strong>Bước 4 — Vào lệnh:</strong> Tín hiệu xuất hiện → tính position size → đặt lệnh + stop loss + take profit.</li>
+      <li><strong>Bước 5 — Quản lý lệnh:</strong> Dời SL về breakeven khi có lãi. Chốt một phần lợi nhuận tại R:R 1:1. Để phần còn lại chạy.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">⏰</span> Timeframe nào phù hợp cho người mới?</h3>
+    <table class="comp-table">
+      <tr><th>Timeframe</th><th>Phong cách</th><th>Phù hợp người mới?</th></tr>
+      <tr><td>1m - 5m</td><td>Scalping (rất nhanh)</td><td><span class="tag tag-red">KHÔNG</span> — quá nhanh, cần kinh nghiệm</td></tr>
+      <tr><td>15m - 1H</td><td>Day Trading</td><td><span class="tag tag-gold">Tạm được</span> — sau 3-6 tháng demo</td></tr>
+      <tr><td><strong>4H - D1</strong></td><td>Swing Trading</td><td><span class="tag tag-green">TỐT NHẤT</span> — đủ thời gian suy nghĩ</td></tr>
+      <tr><td>W1 - M1</td><td>Position Trading</td><td><span class="tag tag-green">TỐT</span> — ít áp lực, ít thời gian</td></tr>
+    </table>
+    <p style="margin-top:12px;color:var(--accent-gold);"><strong>Khuyến nghị:</strong> Người mới nên bắt đầu với H4/D1 (Swing Trading). Đủ chậm để phân tích kỹ, không cần ngồi trước màn hình cả ngày.</p>
+  </div>
+
+  <div class="highlight-box cyan">
+    <h3>Nhật Ký Giao Dịch — Vũ khí bí mật</h3>
+    <p>Mỗi lệnh ghi lại:</p>
+    <table class="comp-table">
+      <tr><th>Mục</th><th>Ví dụ</th></tr>
+      <tr><td>Ngày/giờ</td><td>2025-05-05 14:30</td></tr>
+      <tr><td>Cặp giao dịch</td><td>BTC/USDT</td></tr>
+      <tr><td>Hướng</td><td>Long (Mua)</td></tr>
+      <tr><td>Lý do vào lệnh</td><td>Giá chạm demand zone H4 + pin bar xác nhận</td></tr>
+      <tr><td>Điểm vào</td><td>$64,200</td></tr>
+      <tr><td>Stop Loss</td><td>$63,500 (-1.1%)</td></tr>
+      <tr><td>Take Profit</td><td>$65,600 (R:R 1:2)</td></tr>
+      <tr><td>Position Size</td><td>0.15 BTC ($9,630)</td></tr>
+      <tr><td>Kết quả</td><td>TP hit → +$210</td></tr>
+      <tr><td>Cảm xúc</td><td>Bình tĩnh, tuân thủ kế hoạch</td></tr>
+      <tr><td>Bài học</td><td>Kiên nhẫn chờ pin bar là đúng</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===================== SECTION 6: LỘ TRÌNH HỌC TẬP ===================== -->
+<section class="section" id="section6">
+  <div class="section-badge" style="background:var(--accent-bull-dim);color:var(--accent-bull);">
+    Phần 06 — Hành Trình
+  </div>
+  <h2>Lộ Trình Học Tập 12 Tháng</h2>
+  <p class="section-intro">Không có đường tắt. Nhưng có con đường ĐÚNG. Đây là lộ trình thực tế để bạn đi từ người mới hoàn toàn đến trader có kỷ luật.</p>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="time-label">THÁNG 1-2 — NỀN TẢNG</div>
+      <h4 style="color:var(--accent-cyan)">Học Lý Thuyết + Làm Quen Biểu Đồ</h4>
+      <p><strong>Mục tiêu:</strong> Hiểu cách thị trường hoạt động, đọc được biểu đồ cơ bản.</p>
+      <ul style="list-style:none;padding:0;margin-top:8px;">
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Học xong Phần 1-3 của lộ trình này</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Mở tài khoản demo (Binance Testnet, TradingView Paper Trading)</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Tập vẽ S/R, Demand/Supply trên biểu đồ mỗi ngày</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Nhận diện mẫu nến trên chart thực tế</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ KHÔNG giao dịch tiền thật</li>
+      </ul>
+    </div>
+
+    <div class="timeline-item">
+      <div class="time-label">THÁNG 3-4 — THỰC HÀNH</div>
+      <h4 style="color:var(--accent-gold)">Demo Trading Nghiêm Túc</h4>
+      <p><strong>Mục tiêu:</strong> Thực hành vào/thoát lệnh, xây dựng kỷ luật.</p>
+      <ul style="list-style:none;padding:0;margin-top:8px;">
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Giao dịch demo MỖI NGÀY với kế hoạch rõ ràng</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Ghi nhật ký giao dịch cho TỪNG lệnh</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Áp dụng quy tắc quản lý vốn (1-2%, R:R 1:2)</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Tuân thủ checklist trước khi vào lệnh</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Mục tiêu: ít nhất 50 lệnh demo có ghi chép</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ VẪN KHÔNG giao dịch tiền thật</li>
+      </ul>
+    </div>
+
+    <div class="timeline-item" style="--dot-color:var(--accent-bull);">
+      <div class="time-label">THÁNG 5-6 — CHIẾN TRƯỜNG THẬT</div>
+      <h4 style="color:var(--accent-bull)">Giao Dịch Thật Với Vốn Nhỏ</h4>
+      <p><strong>Mục tiêu:</strong> Trải nghiệm cảm xúc thật khi tiền thật trên bàn.</p>
+      <ul style="list-style:none;padding:0;margin-top:8px;">
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Nạp số tiền bạn SẴN SÀNG MẤT TOÀN BỘ (ví dụ $100-500)</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Mục tiêu: KHÔNG cháy tài khoản, KHÔNG phải lãi lớn</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Cảm nhận sự khác biệt giữa demo và real</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Tiếp tục ghi nhật ký — đặc biệt ghi cảm xúc</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Đòn bẩy tối đa x3, tốt nhất là x1 (spot)</li>
+      </ul>
+    </div>
+
+    <div class="timeline-item">
+      <div class="time-label">THÁNG 7-12 — PHÁT TRIỂN</div>
+      <h4 style="color:var(--accent-purple)">Tăng Dần, Hoàn Thiện Hệ Thống</h4>
+      <p><strong>Mục tiêu:</strong> Có lợi nhuận ổn định, hệ thống giao dịch rõ ràng.</p>
+      <ul style="list-style:none;padding:0;margin-top:8px;">
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Review 100+ lệnh → tìm ra strategy phù hợp nhất với mình</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Tăng dần vốn NẾU đã có lãi ổn định 2-3 tháng</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Bắt đầu học thêm: multi-timeframe analysis, order flow</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Tham gia cộng đồng trader nghiêm túc</li>
+        <li style="padding:4px 0;color:var(--text-secondary);">▹ Mục tiêu: lợi nhuận dương ổn định, không cần x10</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="chart-container">
+    <h4>Lộ trình phát triển kỹ năng theo thời gian</h4>
+    <div id="roadmapChart" class="chart-box"></div>
+  </div>
+
+  <div class="highlight-box gold" style="margin-top:48px;">
+    <h3>Lời Khuyên Cuối Cùng</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:10px 0;font-size:1.05rem;">🎯 <strong>Trading là NGHỀ, không phải trò chơi.</strong> Đầu tư thời gian học nghề đúng cách.</li>
+      <li style="padding:10px 0;font-size:1.05rem;">🧠 <strong>Tâm lý chiếm 80% thành công.</strong> Kiến thức kỹ thuật chỉ chiếm 20%.</li>
+      <li style="padding:10px 0;font-size:1.05rem;">🛡️ <strong>Bảo vệ vốn là ưu tiên số 1.</strong> Không có vốn = không có game.</li>
+      <li style="padding:10px 0;font-size:1.05rem;">📖 <strong>Nhật ký giao dịch là mentor miễn phí.</strong> Viết mỗi ngày.</li>
+      <li style="padding:10px 0;font-size:1.05rem;">⏳ <strong>Kiên nhẫn.</strong> Trader giỏi mất 2-3 năm để ổn định. Không có đường tắt.</li>
+      <li style="padding:10px 0;font-size:1.05rem;">💡 <strong>Đơn giản là sức mạnh.</strong> Không cần 10 indicator. S/R + nến + quản lý vốn là đủ.</li>
+      <li style="padding:10px 0;font-size:1.05rem;">🚫 <strong>Đừng tin "guru" hứa hẹn lãi khủng.</strong> Nếu họ giỏi vậy, tại sao phải bán khóa học?</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<!-- ADVANCED CTA -->
+<section style="padding:80px 24px;text-align:center;border-top:1px solid var(--border);">
+  <div style="max-width:700px;margin:0 auto;">
+    <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent-purple);margin-bottom:16px;">Level Up</div>
+    <h2 style="font-family:var(--font-display);font-size:clamp(1.8rem,4vw,2.5rem);font-weight:700;margin-bottom:16px;line-height:1.2;background:linear-gradient(135deg,#a855f7,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Kiến Thức Nâng Cao</h2>
+    <p style="color:var(--text-secondary);font-size:1.05rem;margin-bottom:32px;">Đã hoàn thành phần Nhập Môn? Bước tiếp theo là Trading Notes — tổng hợp framework SMC/ICT, quy trình đọc chart chuyên sâu, Volume + CVD, Order Block, FVG, phiên giao dịch theo giờ Việt Nam, và những sai lầm cần tránh.</p>
+    <a href="advanced.html" style="display:inline-flex;align-items:center;gap:10px;padding:16px 36px;border-radius:14px;background:linear-gradient(135deg,rgba(168,85,247,0.15),rgba(245,158,11,0.1));border:1px solid rgba(168,85,247,0.3);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1.1rem;font-weight:600;transition:all 0.3s;">
+      Trading Notes — Lưu Ý Quan Trọng Trong Giao Dịch →
+    </a>
+    <p style="color:var(--text-muted);font-size:0.85rem;margin-top:16px;font-family:var(--font-mono);">Dành cho người đã qua bước nhập môn</p>
+  </div>
+</section>
+
+<footer>
+  <p>Nhập Môn Cùng Lucas — Lộ trình được tạo để giúp người mới bắt đầu đúng cách</p>
+  <p style="margin-top:8px;color:var(--text-muted);">Đây là tài liệu giáo dục, không phải lời khuyên đầu tư. Hãy tự chịu trách nhiệm với quyết định của mình.</p>
+</footer>
+<script>
+// ============ PROGRESS BAR ============
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+});
+
+// ============ SCROLL REVEAL ============
+gsap.registerPlugin(ScrollTrigger);
+document.querySelectorAll('.section').forEach(sec => {
+  ScrollTrigger.create({
+    trigger: sec, start: 'top 85%',
+    onEnter: () => sec.classList.add('visible'),
+  });
+});
+
+// ============ SIDEBAR NAV ACTIVE STATE ============
+const navLinks = document.querySelectorAll('.nav-link');
+const sections = document.querySelectorAll('.section, .hero');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if (window.scrollY >= s.offsetTop - 200) current = s.id;
+  });
+  navLinks.forEach(l => {
+    l.classList.remove('active');
+    if (l.getAttribute('href') === '#' + current) l.classList.add('active');
+  });
+});
+// Close sidebar on link click (mobile)
+navLinks.forEach(l => l.addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+}));
+
+// ============ ECHARTS SETUP ============
+const echartsDark = {
+  backgroundColor: 'transparent',
+  textStyle: { fontFamily: 'Inter, sans-serif', color: '#94a3b8' },
+};
+
+// --- Market Cycle Chart ---
+(function() {
+  const el = document.getElementById('cycleChart');
+  if (!el) return;
+  const chart = echarts.init(el, null, { renderer: 'svg' });
+  const data = [];
+  // Simulate a market cycle
+  for (let i = 0; i <= 100; i++) {
+    let v;
+    if (i <= 25) v = 30 + Math.sin(i * 0.25) * 5 + i * 0.3; // accumulation
+    else if (i <= 50) v = 37 + Math.pow((i - 25), 1.6) * 0.35; // markup
+    else if (i <= 75) v = 90 - Math.sin((i - 50) * 0.2) * 8 - (i - 50) * 0.2; // distribution
+    else v = 80 - Math.pow((i - 75), 1.5) * 0.5; // markdown
+    data.push([i, v + (Math.random() - 0.5) * 3]);
+  }
+  chart.setOption({
+    ...echartsDark,
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#111827', borderColor: '#1e293b',
+      textStyle: { color: '#e2e8f0', fontFamily: 'JetBrains Mono', fontSize: 12 },
+      formatter: p => `Giai đoạn: ${p[0].dataIndex <= 25 ? 'Tích Lũy' : p[0].dataIndex <= 50 ? 'Tăng Giá' : p[0].dataIndex <= 75 ? 'Phân Phối' : 'Giảm Giá'}<br/>Giá: ${p[0].data[1].toFixed(1)}`,
+    },
+    grid: { left: 40, right: 20, top: 30, bottom: 40 },
+    xAxis: {
+      type: 'value', show: false, min: 0, max: 100,
+    },
+    yAxis: { type: 'value', show: false },
+    visualMap: {
+      show: false, dimension: 0, pieces: [
+        { gte: 0, lt: 25, color: '#06b6d4' },
+        { gte: 25, lt: 50, color: '#22c55e' },
+        { gte: 50, lt: 75, color: '#f59e0b' },
+        { gte: 75, lte: 100, color: '#ef4444' },
+      ],
+    },
+    series: [{
+      type: 'line', data, smooth: 0.3, symbol: 'none', lineStyle: { width: 3 },
+      areaStyle: { opacity: 0.08 },
+      markArea: {
+        silent: true, data: [
+          [{ xAxis: 0, itemStyle: { color: 'rgba(6,182,212,0.04)' } }, { xAxis: 25 }],
+          [{ xAxis: 25, itemStyle: { color: 'rgba(34,197,94,0.04)' } }, { xAxis: 50 }],
+          [{ xAxis: 50, itemStyle: { color: 'rgba(245,158,11,0.04)' } }, { xAxis: 75 }],
+          [{ xAxis: 75, itemStyle: { color: 'rgba(239,68,68,0.04)' } }, { xAxis: 100 }],
+        ],
+      },
+      markLine: {
+        silent: true, symbol: 'none',
+        lineStyle: { type: 'dashed', width: 1 },
+        data: [
+          { xAxis: 25, label: { formatter: 'Tích Lũy → Tăng Giá', color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 10 }, lineStyle: { color: '#1e293b' } },
+          { xAxis: 50, label: { formatter: 'Tăng Giá → Phân Phối', color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 10 }, lineStyle: { color: '#1e293b' } },
+          { xAxis: 75, label: { formatter: 'Phân Phối → Giảm Giá', color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 10 }, lineStyle: { color: '#1e293b' } },
+        ],
+      },
+    }],
+  });
+  window.addEventListener('resize', () => chart.resize());
+})();
+
+// --- Psychology Pie Chart ---
+(function() {
+  const el = document.getElementById('psychChart');
+  if (!el) return;
+  const chart = echarts.init(el, null, { renderer: 'svg' });
+  chart.setOption({
+    ...echartsDark,
+    tooltip: {
+      backgroundColor: '#111827', borderColor: '#1e293b',
+      textStyle: { color: '#e2e8f0', fontFamily: 'JetBrains Mono', fontSize: 12 },
+      formatter: p => `${p.name}: ${p.value}%`,
+    },
+    series: [{
+      type: 'pie', radius: ['40%', '70%'], center: ['50%', '50%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderRadius: 8, borderColor: '#0a0e17', borderWidth: 3 },
+      label: {
+        color: '#e2e8f0', fontFamily: 'Inter', fontSize: 13,
+        formatter: '{b}\n{d}%',
+      },
+      labelLine: { lineStyle: { color: '#334155' } },
+      data: [
+        { value: 40, name: 'Tâm Lý & Kỷ Luật', itemStyle: { color: '#f59e0b' } },
+        { value: 30, name: 'Quản Lý Vốn', itemStyle: { color: '#ef4444' } },
+        { value: 20, name: 'Chiến Lược / Strategy', itemStyle: { color: '#06b6d4' } },
+        { value: 10, name: 'Kiến Thức Kỹ Thuật', itemStyle: { color: '#22c55e' } },
+      ],
+    }],
+  });
+  window.addEventListener('resize', () => chart.resize());
+})();
+
+// --- Drawdown Recovery Chart ---
+(function() {
+  const el = document.getElementById('drawdownChart');
+  if (!el) return;
+  const chart = echarts.init(el, null, { renderer: 'svg' });
+  const losses = [5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 80, 90];
+  const recoveries = losses.map(l => ((l / (100 - l)) * 100).toFixed(1));
+  chart.setOption({
+    ...echartsDark,
+    tooltip: {
+      backgroundColor: '#111827', borderColor: '#1e293b',
+      textStyle: { color: '#e2e8f0', fontFamily: 'JetBrains Mono', fontSize: 12 },
+      formatter: p => `Mất ${p.name} → Cần lãi +${p.value}% để hòa vốn`,
+    },
+    grid: { left: 80, right: 30, top: 40, bottom: 55 },
+    xAxis: {
+      type: 'category', data: losses.map(l => '-' + l + '%'),
+      axisLabel: { color: '#ef4444', fontFamily: 'JetBrains Mono', fontSize: 11 },
+      axisLine: { lineStyle: { color: '#1e293b' } },
+      name: 'Thua lỗ (%)', nameTextStyle: { color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 11 },
+      nameLocation: 'middle', nameGap: 35,
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 11, formatter: '+{value}%' },
+      splitLine: { lineStyle: { color: '#1e293b' } },
+      name: '% Cần lãi để hòa vốn', nameTextStyle: { color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 12 },
+      nameLocation: 'middle', nameGap: 55,
+    },
+    series: [{
+      type: 'bar', data: recoveries, barWidth: '50%',
+      itemStyle: {
+        borderRadius: [6, 6, 0, 0],
+        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+          { offset: 0, color: '#ef4444' }, { offset: 1, color: 'rgba(239,68,68,0.2)' },
+        ]),
+      },
+      label: {
+        show: true, position: 'top',
+        color: '#ef4444', fontFamily: 'JetBrains Mono', fontSize: 10,
+        formatter: '+{c}%',
+      },
+    }],
+  });
+  window.addEventListener('resize', () => chart.resize());
+})();
+
+// --- Roadmap Skill Chart ---
+(function() {
+  const el = document.getElementById('roadmapChart');
+  if (!el) return;
+  const chart = echarts.init(el, null, { renderer: 'svg' });
+  const months = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
+  chart.setOption({
+    ...echartsDark,
+    tooltip: {
+      backgroundColor: '#111827', borderColor: '#1e293b',
+      textStyle: { color: '#e2e8f0', fontFamily: 'JetBrains Mono', fontSize: 12 },
+    },
+    legend: {
+      bottom: 0, textStyle: { color: '#94a3b8', fontFamily: 'Inter', fontSize: 12 },
+      itemGap: 20,
+    },
+    grid: { left: 50, right: 30, top: 20, bottom: 60 },
+    xAxis: {
+      type: 'category', data: months,
+      axisLabel: { color: '#94a3b8', fontFamily: 'JetBrains Mono' },
+      axisLine: { lineStyle: { color: '#1e293b' } },
+    },
+    yAxis: {
+      type: 'value', max: 100,
+      axisLabel: { color: '#94a3b8', fontFamily: 'JetBrains Mono', fontSize: 11, formatter: '{value}%' },
+      splitLine: { lineStyle: { color: '#1e293b' } },
+    },
+    series: [
+      {
+        name: 'Kiến thức', type: 'line', smooth: 0.4, symbol: 'circle', symbolSize: 6,
+        data: [15, 35, 50, 60, 65, 70, 75, 78, 82, 85, 88, 90],
+        lineStyle: { width: 2.5, color: '#06b6d4' },
+        itemStyle: { color: '#06b6d4' },
+        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(6,182,212,0.15)' }, { offset: 1, color: 'rgba(6,182,212,0)' }]) },
+      },
+      {
+        name: 'Kỷ luật', type: 'line', smooth: 0.4, symbol: 'circle', symbolSize: 6,
+        data: [5, 10, 20, 30, 35, 45, 55, 62, 68, 74, 80, 85],
+        lineStyle: { width: 2.5, color: '#f59e0b' },
+        itemStyle: { color: '#f59e0b' },
+        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(245,158,11,0.15)' }, { offset: 1, color: 'rgba(245,158,11,0)' }]) },
+      },
+      {
+        name: 'Lợi nhuận', type: 'line', smooth: 0.4, symbol: 'circle', symbolSize: 6,
+        data: [0, -5, -10, -5, 0, 5, 10, 15, 18, 22, 28, 35],
+        lineStyle: { width: 2.5, color: '#22c55e' },
+        itemStyle: { color: '#22c55e' },
+        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(34,197,94,0.15)' }, { offset: 1, color: 'rgba(34,197,94,0)' }]) },
+      },
+    ],
+  });
+  window.addEventListener('resize', () => chart.resize());
+})();
+
+// ============ GSAP HERO ANIMATION ============
+gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 1, delay: 0.2 });
+gsap.from('.hero h1', { opacity: 0, y: 40, duration: 1, delay: 0.4 });
+gsap.from('.hero-sub', { opacity: 0, y: 30, duration: 1, delay: 0.6 });
+gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 1, delay: 0.8 });
+gsap.from('.scroll-hint', { opacity: 0, duration: 1, delay: 1.2 });
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"75124c326cb447fe934cde04713ae013","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>

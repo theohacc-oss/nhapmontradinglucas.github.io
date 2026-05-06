@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhập Môn Cùng Lucas — Trading Notes Nâng Cao</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root {
+  --bg-deep: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2332;
+  --border: #1e293b;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-bull: #22c55e;
+  --accent-bull-dim: rgba(34,197,94,0.15);
+  --accent-bear: #ef4444;
+  --accent-bear-dim: rgba(239,68,68,0.15);
+  --accent-gold: #f59e0b;
+  --accent-gold-dim: rgba(245,158,11,0.12);
+  --accent-cyan: #06b6d4;
+  --accent-cyan-dim: rgba(6,182,212,0.12);
+  --accent-purple: #a855f7;
+  --accent-purple-dim: rgba(168,85,247,0.12);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+body::before {
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.4;
+}
+#progress-bar {
+  position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,var(--accent-purple),var(--accent-gold),var(--accent-bear));
+  z-index:10000;transition:width 0.1s linear;width:0%;
+}
+/* Back button */
+.back-btn {
+  position:fixed;top:20px;left:20px;z-index:9999;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:12px;
+  background:rgba(17,24,39,0.85);backdrop-filter:blur(12px);
+  border:1px solid var(--border);color:var(--text-primary);
+  text-decoration:none;font-size:14px;font-family:var(--font-body);
+  transition:all 0.3s;
+}
+.back-btn:hover { border-color:var(--accent-cyan);background:var(--bg-card-hover); }
+/* Sidebar */
+#sidebar {
+  position:fixed;right:0;top:0;width:260px;height:100vh;
+  background:rgba(10,14,23,0.95);backdrop-filter:blur(20px);
+  border-left:1px solid var(--border);z-index:9998;
+  transform:translateX(100%);transition:transform 0.4s cubic-bezier(0.16,1,0.3,1);
+  overflow-y:auto;padding:80px 0 40px;
+}
+#sidebar.open { transform:translateX(0); }
+#sidebar-toggle {
+  position:fixed;top:20px;right:20px;z-index:9999;
+  width:44px;height:44px;border-radius:12px;
+  background:rgba(17,24,39,0.8);backdrop-filter:blur(10px);
+  border:1px solid var(--border);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-primary);font-size:18px;
+  transition:all 0.3s;font-family:var(--font-mono);
+}
+#sidebar-toggle:hover { background:var(--bg-card-hover);border-color:var(--accent-purple); }
+.nav-link {
+  display:flex;align-items:center;gap:10px;padding:10px 24px;
+  color:var(--text-secondary);text-decoration:none;font-size:13px;
+  transition:all 0.2s;border-right:2px solid transparent;
+}
+.nav-link:hover,.nav-link.active {
+  color:var(--text-primary);background:rgba(168,85,247,0.05);
+  border-right-color:var(--accent-purple);
+}
+.nav-link .nav-num {
+  font-family:var(--font-mono);font-size:11px;color:var(--accent-purple);
+  min-width:24px;
+}
+/* Main */
+main { max-width:880px;margin:0 auto;padding:0 24px; }
+/* Hero */
+.hero {
+  min-height:70vh;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;
+  position:relative;padding:80px 20px 40px;
+}
+.hero-badge {
+  font-family:var(--font-mono);font-size:12px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent-purple);
+  border:1px solid rgba(168,85,247,0.3);padding:6px 20px;
+  border-radius:100px;margin-bottom:24px;
+  background:var(--accent-purple-dim);
+}
+.hero h1 {
+  font-family:var(--font-display);font-size:clamp(2rem,5vw,3.5rem);
+  font-weight:700;line-height:1.15;margin-bottom:20px;
+  background:linear-gradient(135deg,#e2e8f0 0%,#a855f7 50%,#f59e0b 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub {
+  font-size:clamp(0.95rem,2vw,1.15rem);color:var(--text-secondary);
+  max-width:620px;margin-bottom:32px;
+}
+.hero-tags { display:flex;flex-wrap:wrap;gap:8px;justify-content:center; }
+.hero-tag {
+  font-family:var(--font-mono);font-size:11px;padding:4px 12px;
+  border-radius:6px;border:1px solid var(--border);color:var(--text-muted);
+}
+/* Sections */
+.section {
+  padding:80px 0;border-top:1px solid var(--border);
+  opacity:0;transform:translateY(40px);
+}
+.section.visible { opacity:1;transform:translateY(0);transition:all 0.8s cubic-bezier(0.16,1,0.3,1); }
+.section-num {
+  font-family:var(--font-mono);font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;display:inline-block;
+  padding:4px 14px;border-radius:6px;margin-bottom:16px;
+}
+.section h2 {
+  font-family:var(--font-display);font-size:clamp(1.5rem,3.5vw,2.2rem);
+  font-weight:700;margin-bottom:12px;line-height:1.2;
+}
+.section .intro {
+  font-size:1rem;color:var(--text-secondary);margin-bottom:40px;max-width:700px;
+}
+/* Cards */
+.card {
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:16px;padding:28px;margin-bottom:20px;transition:all 0.3s;
+}
+.card:hover { border-color:rgba(168,85,247,0.3);background:var(--bg-card-hover); }
+.card h3 {
+  font-family:var(--font-display);font-size:1.2rem;font-weight:600;
+  margin-bottom:10px;display:flex;align-items:center;gap:10px;
+}
+.card p,.card li { color:var(--text-secondary);font-size:0.93rem; }
+.card ul { list-style:none;padding:0; }
+.card li { padding:6px 0;padding-left:22px;position:relative; }
+.card li::before {
+  content:'▹';position:absolute;left:0;color:var(--accent-purple);font-weight:bold;
+}
+/* Tables */
+.data-table {
+  width:100%;border-collapse:separate;border-spacing:0;
+  border-radius:12px;overflow:hidden;margin:16px 0;
+  border:1px solid var(--border);font-size:0.88rem;
+}
+.data-table th {
+  background:rgba(168,85,247,0.1);color:var(--accent-purple);
+  font-family:var(--font-display);font-weight:600;
+  padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);
+}
+.data-table td {
+  padding:10px 16px;color:var(--text-secondary);
+  border-bottom:1px solid var(--border);background:var(--bg-card);
+}
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tr:hover td { background:var(--bg-card-hover); }
+/* Highlight boxes */
+.hbox {
+  border-radius:14px;padding:28px;margin:24px 0;position:relative;overflow:hidden;
+}
+.hbox.purple { background:linear-gradient(135deg,rgba(168,85,247,0.08),rgba(168,85,247,0.02));border:1px solid rgba(168,85,247,0.2); }
+.hbox.gold { background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(245,158,11,0.02));border:1px solid rgba(245,158,11,0.2); }
+.hbox.red { background:linear-gradient(135deg,rgba(239,68,68,0.08),rgba(239,68,68,0.02));border:1px solid rgba(239,68,68,0.2); }
+.hbox.green { background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.02));border:1px solid rgba(34,197,94,0.2); }
+.hbox.cyan { background:linear-gradient(135deg,rgba(6,182,212,0.08),rgba(6,182,212,0.02));border:1px solid rgba(6,182,212,0.2); }
+.hbox h3 { font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin-bottom:10px; }
+.hbox p,.hbox li { color:var(--text-secondary);font-size:0.93rem; }
+/* Tags */
+.tag {
+  display:inline-block;padding:2px 10px;border-radius:6px;
+  font-size:11px;font-family:var(--font-mono);font-weight:500;
+}
+.tag-green { background:var(--accent-bull-dim);color:var(--accent-bull); }
+.tag-red { background:var(--accent-bear-dim);color:var(--accent-bear); }
+.tag-gold { background:var(--accent-gold-dim);color:var(--accent-gold); }
+.tag-cyan { background:var(--accent-cyan-dim);color:var(--accent-cyan); }
+.tag-purple { background:var(--accent-purple-dim);color:var(--accent-purple); }
+/* Checklist */
+.checklist { list-style:none;padding:0; }
+.checklist li {
+  padding:10px 0 10px 32px;position:relative;
+  color:var(--text-secondary);font-size:0.93rem;
+  border-bottom:1px solid rgba(30,41,59,0.4);
+}
+.checklist li::before {
+  content:'☐';position:absolute;left:0;color:var(--accent-purple);font-size:16px;top:9px;
+}
+.checklist li.x::before { content:'✗';color:var(--accent-bear); }
+/* Process steps */
+.process { display:flex;flex-direction:column;gap:2px;margin:16px 0; }
+.process-step {
+  display:flex;align-items:flex-start;gap:14px;padding:14px 18px;
+  background:var(--bg-card);border:1px solid var(--border);border-radius:10px;
+}
+.process-step .step-n {
+  font-family:var(--font-mono);font-size:11px;color:var(--accent-purple);
+  background:var(--accent-purple-dim);padding:3px 8px;border-radius:6px;
+  white-space:nowrap;margin-top:2px;
+}
+.process-step p { font-size:0.9rem;color:var(--text-secondary); }
+/* Grid 2 col */
+.grid2 { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
+@media(max-width:700px){
+  .grid2{grid-template-columns:1fr;}
+  main{padding:0 16px;}
+  .section{padding:50px 0;}
+}
+/* Footer */
+footer {
+  text-align:center;padding:50px 20px;border-top:1px solid var(--border);
+  color:var(--text-muted);font-size:12px;font-family:var(--font-mono);
+}
+</style>
+</head>
+<body>
+<!-- Progress Bar -->
+<div id="progress-bar"></div>
+
+<!-- Back Button -->
+<a href="index.html" class="back-btn">← Quay lại Nhập Môn</a>
+
+<!-- Sidebar Toggle -->
+<button id="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <a href="#s1" class="nav-link"><span class="nav-num">01</span>Khung giờ & Vai trò</a>
+  <a href="#s2" class="nav-link"><span class="nav-num">02</span>Setup trên Chart</a>
+  <a href="#s3" class="nav-link"><span class="nav-num">03</span>Đọc Price Action</a>
+  <a href="#s4" class="nav-link"><span class="nav-num">04</span>Đọc Volume & CVD</a>
+  <a href="#s5" class="nav-link"><span class="nav-num">05</span>Quy tắc vào lệnh</a>
+  <a href="#s6" class="nav-link"><span class="nav-num">06</span>S/D & Order Block</a>
+  <a href="#s7" class="nav-link"><span class="nav-num">07</span>Multi-Timeframe</a>
+  <a href="#s8" class="nav-link"><span class="nav-num">08</span>Breakout thật vs giả</a>
+  <a href="#s9" class="nav-link"><span class="nav-num">09</span>Phiên giao dịch</a>
+  <a href="#s10" class="nav-link"><span class="nav-num">10</span>Tin tức & Vàng</a>
+  <a href="#s11" class="nav-link"><span class="nav-num">11</span>Vàng vs BTC</a>
+  <a href="#s12" class="nav-link"><span class="nav-num">12</span>Risk Management</a>
+  <a href="#s13" class="nav-link"><span class="nav-num">13</span>Journal</a>
+  <a href="#s14" class="nav-link"><span class="nav-num">14</span>Sai lầm cần tránh</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Advanced Trading Notes</div>
+  <h1>Trading Notes<br>Kiến Thức Nâng Cao</h1>
+  <p class="hero-sub">Những lưu ý quan trọng trong giao dịch — dành cho người đã qua bước nhập môn. Framework SMC/ICT, Price Action, Volume, CVD, và quy trình vào lệnh chuyên nghiệp.</p>
+  <p style="color:var(--accent-gold);font-family:var(--font-mono);font-size:13px;margin-bottom:12px;font-style:italic;">Đây là sơ bộ kiến thức mà Lucas dùng để giao dịch hằng ngày.</p>
+  <p style="color:var(--accent-cyan);font-family:var(--font-mono);font-size:13px;margin-bottom:32px;font-style:italic;">Anh em muốn hiểu sâu hơn về từng phần của phương pháp thì hãy research nhé 😚</p>
+  <div class="hero-tags">
+    <span class="hero-tag">SMC / ICT</span>
+    <span class="hero-tag">4H → 1H → 15M</span>
+    <span class="hero-tag">Order Block</span>
+    <span class="hero-tag">FVG</span>
+    <span class="hero-tag">CVD</span>
+    <span class="hero-tag">Liquidity</span>
+    <span class="hero-tag">Risk Mgmt</span>
+  </div>
+</section>
+
+<main>
+
+<!-- ===== S1: KHUNG GIỜ ===== -->
+<section class="section" id="s1">
+  <div class="section-num" style="background:var(--accent-cyan-dim);color:var(--accent-cyan);">01 — Nền tảng</div>
+  <h2>Khung Giờ — Vai Trò Từng Khung</h2>
+  <p class="intro">Framework Intraday: <strong>4H → 1H → 15M</strong>. Mỗi khung có một nhiệm vụ duy nhất. Không trộn lẫn.</p>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">🔭</span> Khung 4H — Bối cảnh lớn</h3>
+    <p><strong>Câu hỏi duy nhất: MUA hay BÁN?</strong></p>
+    <ul>
+      <li><strong>Direction:</strong> Tăng (HH/HL) / Giảm (LH/LL) / Sideway</li>
+      <li><strong>Key levels:</strong> Đỉnh - Đáy cấu trúc quan trọng</li>
+      <li><strong>Supply & Demand lớn:</strong> Chỉ đánh dấu 2-3 vùng QUAN TRỌNG NHẤT</li>
+    </ul>
+    <p style="margin-top:10px;color:var(--accent-gold);">Check 4H: 2-3 lần/ngày</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">🔍</span> Khung 1H — Setup vào lệnh</h3>
+    <p><strong>"Nơi tổ chức để lại dấu chân"</strong></p>
+    <ul>
+      <li><strong>Market Structure:</strong> BOS (trend tiếp tục) / CHoCH (đảo chiều)</li>
+      <li><strong>Order Block:</strong> Nến cuối cùng ngược hướng trước impulse move</li>
+      <li><strong>FVG:</strong> Khoảng trống giá giữa 3 nến (giá đi quá nhanh)</li>
+      <li><strong>Liquidity zone:</strong> Nơi tập trung stop loss (equal highs/lows)</li>
+    </ul>
+    <p style="margin-top:10px;color:var(--accent-gold);">Check 1H: Mỗi giờ khi giá gần vùng quan trọng trên 4H</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">🎯</span> Khung 15M — Xác nhận Entry</h3>
+    <p><strong>"Không tạo xu hướng, chỉ tối ưu điểm vào"</strong></p>
+    <ul>
+      <li><strong>Confirm tín hiệu:</strong> CHoCH/BOS trên 15m tại vùng 1H</li>
+      <li><strong>Quan sát nến chi tiết:</strong> 3-5 nến — ai kiểm soát, momentum, rejection</li>
+      <li><strong>Tránh entry sớm:</strong> PHẢI có tín hiệu → chờ nến đóng cửa xác nhận</li>
+    </ul>
+    <p style="margin-top:10px;color:var(--accent-gold);">Check 15m: Chỉ khi giá đến vùng setup trên 1H</p>
+  </div>
+
+  <div class="hbox purple">
+    <h3>Các Style Giao Dịch</h3>
+    <table class="data-table">
+      <tr><th>Style</th><th>Trend</th><th>Setup/Lọc</th><th>Entry</th><th>Giữ lệnh</th></tr>
+      <tr><td><strong>Swing</strong></td><td>Daily</td><td>4H</td><td>1H</td><td>Vài ngày → vài tuần</td></tr>
+      <tr><td><strong>Intraday</strong></td><td>4H</td><td>1H</td><td>15m</td><td>Vài giờ → 1-2 ngày</td></tr>
+      <tr><td><strong>Scalp</strong></td><td>1H</td><td>15m</td><td>5m</td><td>Vài phút → vài giờ</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===== S2: SETUP TRÊN CHART ===== -->
+<section class="section" id="s2">
+  <div class="section-num" style="background:var(--accent-purple-dim);color:var(--accent-purple);">02 — Chart Setup</div>
+  <h2>Setup Trên Chart</h2>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">📊</span> Cấu hình Chart</h3>
+    <ul>
+      <li><strong>Panel 1:</strong> Price + EMA 200</li>
+      <li><strong>Panel 2:</strong> Volume + MA 20</li>
+      <li><strong>Panel 3:</strong> CVD (Cumulative Volume Delta)</li>
+    </ul>
+    <br>
+    <p><strong>Tự đánh dấu trên chart:</strong></p>
+    <ul>
+      <li>Supply / Demand zone (từ 4H)</li>
+      <li>Order Block (từ 1H)</li>
+      <li>FVG (từ 1H)</li>
+      <li>Liquidity zone</li>
+      <li>BOS / CHoCH</li>
+    </ul>
+    <p style="margin-top:10px;color:var(--text-muted);font-size:0.85rem;">Hoặc dùng LuxAlgo SMC (chỉ bật BOS/CHoCH + OB)</p>
+  </div>
+
+  <div class="hbox cyan">
+    <h3>Quy Trình Đọc Chart: 3 Bước</h3>
+    <div class="process">
+      <div class="process-step">
+        <span class="step-n">4H</span>
+        <p>Direction gì? Giá gần Supply hay Demand nào?</p>
+      </div>
+      <div class="process-step">
+        <span class="step-n">1H</span>
+        <p>Có OB / FVG tại vùng S/D 4H không? Market structure 1H: BOS/CHoCH? Liquidity đã quét chưa?</p>
+      </div>
+      <div class="process-step">
+        <span class="step-n">15M</span>
+        <p>CHoCH/BOS trên 15m? Nến + Volume + CVD confirm? → <strong>Có tín hiệu → Entry | Chưa có → Chờ</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== S3: PRICE ACTION ===== -->
+<section class="section" id="s3">
+  <div class="section-num" style="background:var(--accent-gold-dim);color:var(--accent-gold);">03 — Đọc Nến</div>
+  <h2>Đọc Price Action — 3 Câu Hỏi</h2>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>1. AI đang kiểm soát?</h3>
+      <p>Nến cùng màu liên tiếp = 1 bên dominate. Nhiều nến xanh liên tiếp → phe mua kiểm soát.</p>
+    </div>
+    <div class="card">
+      <h3>2. MOMENTUM tăng hay giảm?</h3>
+      <p>Nến sau dài hơn nến trước → momentum tăng. Nến sau ngắn hơn → momentum giảm, sắp hết lực.</p>
+    </div>
+  </div>
+  <div class="card">
+    <h3>3. Có REJECTION không?</h3>
+    <p>Bóng dài tại vùng quan trọng = giá từ chối mức giá đó. Bóng dài ở đỉnh = seller reject. Bóng dài ở đáy = buyer reject.</p>
+  </div>
+
+  <div class="hbox gold">
+    <h3>4 Pattern Cần Nhớ</h3>
+    <table class="data-table">
+      <tr><th>Pattern</th><th>Nhận diện</th><th>Ý nghĩa</th></tr>
+      <tr><td><strong>Pin Bar</strong></td><td>Bóng dài + thân nhỏ tại vùng</td><td>Rejection — từ chối mức giá</td></tr>
+      <tr><td><strong>Engulfing</strong></td><td>Nến sau nuốt nến trước</td><td>Đổi quyền kiểm soát</td></tr>
+      <tr><td><strong>Compression → Expansion</strong></td><td>Nhiều nến nhỏ → 1 nến lớn</td><td>Breakout sắp xảy ra</td></tr>
+      <tr><td><strong>Exhaustion</strong></td><td>Nến cuối trend lớn nhất + vol cao</td><td>Sắp đảo chiều</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===== S4: VOLUME & CVD ===== -->
+<section class="section" id="s4">
+  <div class="section-num" style="background:var(--accent-bull-dim);color:var(--accent-bull);">04 — Volume</div>
+  <h2>Đọc Volume & CVD</h2>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bull)">📈</span> Volume Bar + MA 20</h3>
+    <table class="data-table">
+      <tr><th>Tín hiệu</th><th>Ý nghĩa</th></tr>
+      <tr><td>Bar <strong>&gt; MA 20</strong></td><td>Có sự kiện, cần chú ý</td></tr>
+      <tr><td>Bar <strong>&lt; MA 20</strong></td><td>Bình thường, không có gì đặc biệt</td></tr>
+      <tr><td>Breakout + Vol <strong>gấp 2x+</strong></td><td><span class="tag tag-green">Breakout THẬT</span></td></tr>
+      <tr><td>Breakout + Vol thấp</td><td><span class="tag tag-red">Fakeout khả năng cao</span></td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">📊</span> CVD — Cumulative Volume Delta</h3>
+    <ul>
+      <li><strong>CVD tăng</strong> = Buyer aggressive hơn</li>
+      <li><strong>CVD giảm</strong> = Seller aggressive hơn</li>
+      <li>NHÌN HƯỚNG ĐI quan trọng hơn CON SỐ</li>
+    </ul>
+  </div>
+
+  <div class="hbox red">
+    <h3>Divergence — Tín hiệu quan trọng nhất</h3>
+    <table class="data-table">
+      <tr><th>Tình huống</th><th>Ý nghĩa</th></tr>
+      <tr><td>Giá tăng + CVD <strong>giảm</strong></td><td>Giá tăng giả, <strong style="color:var(--accent-bear)">sắp giảm</strong></td></tr>
+      <tr><td>Giá giảm + CVD <strong>tăng</strong></td><td>Có người đang mua, <strong style="color:var(--accent-bull)">sắp tăng</strong></td></tr>
+    </table>
+  </div>
+
+  <div class="hbox cyan">
+    <h3>Absorption — Volume lớn + Giá đứng yên</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">Vol lớn + giá không tăng + CVD giảm → <strong>Seller absorb buyer → Sắp giảm</strong></li>
+      <li style="padding:6px 0;">Vol lớn + giá không giảm + CVD tăng → <strong>Buyer absorb seller → Sắp tăng</strong></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== S5: QUY TẮC VÀO LỆNH ===== -->
+<section class="section" id="s5">
+  <div class="section-num" style="background:var(--accent-bear-dim);color:var(--accent-bear);">05 — Entry</div>
+  <h2>Quy Tắc Vào Lệnh</h2>
+  <p class="intro">Quy trình hoàn chỉnh: <strong>4H → 1H → 15M</strong></p>
+
+  <div class="process">
+    <div class="process-step">
+      <span class="step-n">Bước 1</span>
+      <div>
+        <p><strong>4H xác định hướng:</strong></p>
+        <p>☐ Uptrend (HH/HL) → TÌM MUA<br>☐ Downtrend (LH/LL) → TÌM BÁN<br>☐ Giá gần Supply/Demand zone nào?</p>
+      </div>
+    </div>
+    <div class="process-step">
+      <span class="step-n">Bước 2</span>
+      <div>
+        <p><strong>1H tìm setup:</strong></p>
+        <p>☐ Có OB / FVG tại vùng S/D 4H? (confluence)<br>☐ Liquidity đã bị quét chưa? (IDM/sweep)<br>☐ Market structure: BOS tiếp tục hay CHoCH đảo chiều?</p>
+      </div>
+    </div>
+    <div class="process-step">
+      <span class="step-n">Bước 3</span>
+      <div>
+        <p><strong>15m xác nhận entry:</strong></p>
+        <p>☐ CHoCH trên 15m (đảo chiều tại vùng)<br>☐ Nến rejection hoặc engulfing<br>☐ Volume vượt MA 20 + CVD cùng hướng</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bull)">🎯</span> Entry / SL / TP / Size</h3>
+    <table class="data-table">
+      <tr><th>Yếu tố</th><th>Quy tắc</th></tr>
+      <tr><td><strong>Entry</strong></td><td>Sau khi 15m xác nhận tại vùng OB / S&D</td></tr>
+      <tr><td><strong>SL</strong></td><td>Sau vùng OB hoặc sau swing point vừa quét</td></tr>
+      <tr><td><strong>TP</strong></td><td>Supply/Demand đối diện trên 1H hoặc R:R ≥ 1.5:1</td></tr>
+      <tr><td><strong>Size</strong></td><td>1-2% risk per trade — <strong>KHÔNG BAO GIỜ hơn</strong></td></tr>
+    </table>
+  </div>
+
+  <div class="hbox red">
+    <h3>KHÔNG vào lệnh khi:</h3>
+    <ul class="checklist">
+      <li class="x">4H và 1H mâu thuẫn hướng</li>
+      <li class="x">CVD ngược hướng trade</li>
+      <li class="x">Trước tin quan trọng 30 phút</li>
+      <li class="x">Vừa thua 2-3 lệnh liên tiếp</li>
+      <li class="x">Giá ở giữa, không gần vùng nào</li>
+      <li class="x">15m chưa cho tín hiệu confirm</li>
+      <li class="x">Không chắc chắn → KHÔNG VÀO</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== S6: S/D & ORDER BLOCK ===== -->
+<section class="section" id="s6">
+  <div class="section-num" style="background:var(--accent-purple-dim);color:var(--accent-purple);">06 — SMC Core</div>
+  <h2>Supply/Demand & Order Block</h2>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">📦</span> Supply & Demand (đánh dấu trên 4H)</h3>
+    <table class="data-table">
+      <tr><th>Loại</th><th>Cách tìm</th><th>Ý nghĩa</th></tr>
+      <tr><td><strong>Demand zone</strong></td><td>Vùng TRƯỚC khi giá tăng rất mạnh</td><td>Institutional đã MUA ở đây</td></tr>
+      <tr><td><strong>Supply zone</strong></td><td>Vùng TRƯỚC khi giá giảm rất mạnh</td><td>Institutional đã BÁN ở đây</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">🧱</span> Order Block (đánh dấu trên 1H)</h3>
+    <ul>
+      <li><strong>Bullish OB</strong> = Nến ĐỎ cuối cùng trước impulse TĂNG</li>
+      <li><strong>Bearish OB</strong> = Nến XANH cuối cùng trước impulse GIẢM</li>
+    </ul>
+    <br>
+    <p><strong>OB tốt cần có:</strong></p>
+    <ul>
+      <li>Displacement mạnh sau OB (nến impulse lớn)</li>
+      <li>Fresh (chưa bị test lại) = mạnh nhất</li>
+      <li>Nằm trong vùng S/D 4H (confluence)</li>
+    </ul>
+  </div>
+
+  <div class="hbox purple">
+    <h3>Supply/Demand vs Order Block</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;"><strong>Supply/Demand</strong> = ZOOM OUT → Vùng rộng (4H)</li>
+      <li style="padding:6px 0;"><strong>Order Block</strong> = ZOOM IN → Thu hẹp còn 1-2 nến (1H)</li>
+      <li style="padding:6px 0;">S/D cho biết <strong>KHU VỰC</strong>, OB cho biết <strong>ĐIỂM CHÍNH XÁC</strong></li>
+      <li style="padding:6px 0;color:var(--accent-gold);">OB nằm BÊN TRONG Supply/Demand</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">💧</span> Liquidity Zone & S/R</h3>
+    <ul>
+      <li><strong>Liquidity:</strong> Equal highs/lows, swing point rõ ràng = SL tập trung</li>
+      <li>Giá thường QUÉT liquidity TRƯỚC khi đi theo trend</li>
+      <li>Đáy hợp lệ = đã quét IDM + rejection + structure confirm</li>
+    </ul>
+    <br>
+    <p><strong>S/R lưu ý:</strong> Test 1-2 lần = mạnh | Test 3+ = <strong style="color:var(--accent-bear)">YẾU DẦN</strong> | Fresh = mạnh nhất</p>
+  </div>
+</section>
+
+<!-- ===== S7: MULTI-TIMEFRAME ===== -->
+<section class="section" id="s7">
+  <div class="section-num" style="background:var(--accent-cyan-dim);color:var(--accent-cyan);">07 — MTF</div>
+  <h2>Multi-Timeframe Analysis</h2>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-cyan)">🔗</span> Nguyên tắc kết hợp khung giờ</h3>
+    <table class="data-table">
+      <tr><th>Khung</th><th>Vai trò</th></tr>
+      <tr><td><strong>4H</strong></td><td>BỐI CẢNH: MUA hay BÁN? Vùng nào quan trọng?</td></tr>
+      <tr><td><strong>1H</strong></td><td>SETUP: OB, FVG, BOS/CHoCH, Liquidity tại vùng 4H</td></tr>
+      <tr><td><strong>15M</strong></td><td>ENTRY: Confirm tín hiệu, tối ưu điểm vào</td></tr>
+    </table>
+  </div>
+
+  <div class="hbox gold">
+    <h3>Quy tắc sắt</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">✅ 4H tăng + 1H setup long tại Demand → 15m confirm → <strong>LONG</strong></li>
+      <li style="padding:6px 0;">✅ 4H giảm + 1H setup short tại Supply → 15m confirm → <strong>SHORT</strong></li>
+      <li style="padding:6px 0;color:var(--accent-bear);">❌ <strong>KHÔNG BAO GIỜ</strong> trade ngược 4H trừ khi scalp + size nhỏ</li>
+      <li style="padding:6px 0;color:var(--accent-gold);">⚠️ 15M không tạo xu hướng — chỉ tối ưu điểm vào</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== S8: BREAKOUT ===== -->
+<section class="section" id="s8">
+  <div class="section-num" style="background:var(--accent-gold-dim);color:var(--accent-gold);">08 — Breakout</div>
+  <h2>Breakout — Thật Hay Giả?</h2>
+
+  <div class="card">
+    <table class="data-table">
+      <tr><th>Tiêu chí</th><th style="color:var(--accent-bull)">Breakout THẬT</th><th style="color:var(--accent-bear)">FAKEOUT</th></tr>
+      <tr><td><strong>Nến</strong></td><td>Thân lớn, bóng ngắn</td><td>Phá bằng bóng, thân đóng lại</td></tr>
+      <tr><td><strong>Volume</strong></td><td>Gấp 2-3x MA</td><td>Thấp</td></tr>
+      <tr><td><strong>CVD</strong></td><td>Cùng hướng</td><td>Divergence</td></tr>
+      <tr><td><strong>Sau đó</strong></td><td>Retest rồi đi tiếp</td><td>Quay đầu ngay</td></tr>
+    </table>
+  </div>
+
+  <div class="hbox red">
+    <h3>Quy tắc: KHÔNG chase breakout</h3>
+    <p>Chờ retest rồi vào. Breakout thật sẽ retest và bạn vẫn kịp vào. Fakeout sẽ quay đầu và bạn tránh được bẫy.</p>
+  </div>
+</section>
+
+<!-- ===== S9: PHIÊN GIAO DỊCH ===== -->
+<section class="section" id="s9">
+  <div class="section-num" style="background:var(--accent-bull-dim);color:var(--accent-bull);">09 — Sessions</div>
+  <h2>Phiên Giao Dịch — Giờ Việt Nam (GMT+7)</h2>
+
+  <div class="card">
+    <table class="data-table">
+      <tr><th>Phiên</th><th>Giờ VN</th><th>Đặc điểm</th><th>Hành động</th></tr>
+      <tr><td>Sydney/Tokyo</td><td>05:00-14:00</td><td>Yên tĩnh, range nhỏ</td><td><span class="tag tag-red">KHÔNG trade</span>, chuẩn bị</td></tr>
+      <tr><td>London mở</td><td>14:00-15:00</td><td>Phá range phiên Á</td><td><span class="tag tag-gold">London Breakout</span></td></tr>
+      <tr><td>London</td><td>14:00-23:00</td><td>Volume tăng, trend hình thành</td><td><span class="tag tag-green">BẮT ĐẦU trade</span></td></tr>
+      <tr><td><strong>OVERLAP</strong></td><td><strong>19:30-23:00</strong></td><td><strong>THANH KHOẢN CAO NHẤT</strong></td><td><span class="tag tag-green">THỜI ĐIỂM TỐT NHẤT</span></td></tr>
+      <tr><td>New York</td><td>19:30-04:00</td><td>Sau 01:00 chậm dần</td><td>Trade đến 01:00</td></tr>
+      <tr><td>London close</td><td>22:00-23:00</td><td>Hay reversal</td><td><span class="tag tag-red">KHÔNG mở mới</span></td></tr>
+    </table>
+  </div>
+
+  <div class="hbox green">
+    <h3>Lịch Trade Tối Ưu</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;"><strong>13:30-14:00:</strong> Chuẩn bị (check 4H, đánh dấu vùng S/D, range Á)</li>
+      <li style="padding:6px 0;"><strong>14:00-19:00:</strong> Trade phiên London nếu có setup</li>
+      <li style="padding:6px 0;"><strong>19:00-19:30:</strong> Check tin kinh tế sắp ra</li>
+      <li style="padding:6px 0;"><strong>19:30-23:00:</strong> OVERLAP — tập trung cao nhất</li>
+      <li style="padding:6px 0;"><strong>23:00:</strong> Chốt lời / trailing stop / ghi journal</li>
+    </ul>
+    <p style="margin-top:10px;color:var(--accent-gold);"><strong>Nếu ít thời gian: CHỈ trade 19:30-23:00 là ĐỦ</strong></p>
+  </div>
+</section>
+
+<!-- ===== S10: TIN TỨC ===== -->
+<section class="section" id="s10">
+  <div class="section-num" style="background:var(--accent-bear-dim);color:var(--accent-bear);">10 — News</div>
+  <h2>Tin Tức Ảnh Hưởng Vàng</h2>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-bear)">📰</span> 4 Tin Quan Trọng Nhất</h3>
+    <table class="data-table">
+      <tr><th>Tin</th><th>Đo cái gì</th><th>Giờ VN</th><th>Tần suất</th></tr>
+      <tr><td><strong>CPI</strong></td><td>Lạm phát tiêu dùng</td><td>19:30</td><td>Hàng tháng</td></tr>
+      <tr><td><strong>NFP</strong></td><td>Việc làm mới</td><td>19:30</td><td>Thứ 6 đầu tháng</td></tr>
+      <tr><td><strong>FOMC</strong></td><td>Lãi suất Fed</td><td>01:00</td><td>8 lần/năm</td></tr>
+      <tr><td><strong>PPI</strong></td><td>Lạm phát sản xuất</td><td>19:30</td><td>Hàng tháng</td></tr>
+    </table>
+  </div>
+
+  <div class="hbox gold">
+    <h3>Quy Tắc 1 Câu</h3>
+    <p style="font-size:1.05rem;"><strong>Tin TỐT cho kinh tế Mỹ = XẤU cho vàng</strong> (USD mạnh → vàng giảm)</p>
+    <p style="font-size:1.05rem;"><strong>Tin XẤU cho kinh tế Mỹ = TỐT cho vàng</strong> (USD yếu → vàng tăng)</p>
+    <p style="margin-top:10px;color:var(--text-muted);">Tất cả xoay quanh: Fed sẽ TĂNG hay CẮT lãi suất? Vàng KHÔNG trả lãi suất → Lãi suất cao = giữ USD lời hơn giữ vàng.</p>
+  </div>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-gold)">📋</span> Chi Tiết Tác Động</h3>
+    <table class="data-table">
+      <tr><th>Tin</th><th>Kết quả</th><th>Vàng</th></tr>
+      <tr><td>CPI</td><td>Tăng (lạm phát cao)</td><td><span class="tag tag-red">↓ ngắn hạn</span> (Fed không cắt) | ↑ dài hạn</td></tr>
+      <tr><td>CPI</td><td>Giảm (lạm phát hạ)</td><td><span class="tag tag-green">↑</span> (Fed sẽ cắt lãi suất)</td></tr>
+      <tr><td>NFP</td><td>Cao (nhiều việc làm)</td><td><span class="tag tag-red">↓</span> (kinh tế mạnh)</td></tr>
+      <tr><td>NFP</td><td>Thấp (ít việc làm)</td><td><span class="tag tag-green">↑</span> (kinh tế yếu)</td></tr>
+      <tr><td>FOMC</td><td>Hawkish</td><td><span class="tag tag-red">↓↓</span> (move $80-150)</td></tr>
+      <tr><td>FOMC</td><td>Dovish</td><td><span class="tag tag-green">↑↑</span> (move $80-150)</td></tr>
+      <tr><td>PPI</td><td>Tăng</td><td><span class="tag tag-red">↓ nhẹ</span> (dự báo CPI tăng)</td></tr>
+      <tr><td>PPI</td><td>Giảm</td><td><span class="tag tag-green">↑</span> (lạm phát hạ nhiệt)</td></tr>
+    </table>
+  </div>
+
+  <div class="hbox red">
+    <h3>Quy Tắc Trade Khi Có Tin</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">Trước tin 30 phút: <strong>KHÔNG mở lệnh mới</strong></li>
+      <li style="padding:6px 0;">Khi tin ra: <strong>KHÔNG trade</strong> (spread rộng, slippage)</li>
+      <li style="padding:6px 0;">Sau tin 5-15 phút: Xem hướng → chờ pullback → entry nếu có setup</li>
+      <li style="padding:6px 0;color:var(--text-muted);">Check: ForexFactory.com → chỉ nhìn icon ĐỎ (High Impact)</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== S11: VÀNG vs BTC ===== -->
+<section class="section" id="s11">
+  <div class="section-num" style="background:var(--accent-gold-dim);color:var(--accent-gold);">11 — So sánh</div>
+  <h2>Vàng vs BTC</h2>
+
+  <div class="card">
+    <table class="data-table">
+      <tr><th>Tiêu chí</th><th style="color:var(--accent-gold)">VÀNG</th><th style="color:var(--accent-cyan)">BTC</th></tr>
+      <tr><td>Biến động</td><td>Thấp (~0.6%/4H)</td><td>Cao (~1.1%/4H)</td></tr>
+      <tr><td>S/R</td><td>Respect tốt</td><td>Hay fakeout</td></tr>
+      <tr><td>Trend</td><td>Kéo dài, mượt</td><td>Hay đảo chiều đột ngột</td></tr>
+      <tr><td>Manipulation</td><td>Ít (thị trường $13T)</td><td>Nhiều (nhỏ hơn)</td></tr>
+      <tr><td>Session</td><td>Rõ ràng (London+NY)</td><td>24/7 không rõ</td></tr>
+      <tr><td>Tin tức</td><td>Phản ứng nhất quán</td><td>Không nhất quán</td></tr>
+      <tr><td>PA + EMA pullback</td><td>Hiệu quả cao</td><td>Nhiều noise hơn</td></tr>
+      <tr><td>London Breakout</td><td>Hoạt động tốt</td><td>Không áp dụng được</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===== S12: RISK MANAGEMENT ===== -->
+<section class="section" id="s12">
+  <div class="section-num" style="background:var(--accent-bear-dim);color:var(--accent-bear);">12 — Risk</div>
+  <h2>Risk Management</h2>
+
+  <div class="card">
+    <table class="data-table">
+      <tr><th>Quy tắc</th><th>Chi tiết</th></tr>
+      <tr><td><strong>Risk per trade</strong></td><td>1-2% tài khoản — <strong>KHÔNG BAO GIỜ hơn</strong></td></tr>
+      <tr><td><strong>R:R tối thiểu</strong></td><td>1.5:1 (tốt nhất 2:1+)</td></tr>
+      <tr><td><strong>Max lệnh thua/ngày</strong></td><td>2-3 lệnh → <strong>DỪNG</strong></td></tr>
+      <tr><td><strong>Max loss/ngày</strong></td><td>3-5% tài khoản → <strong>DỪNG</strong></td></tr>
+      <tr><td><strong>Trade ngược khung lớn</strong></td><td>Size 0.5-1% (giảm một nửa)</td></tr>
+      <tr><td><strong>Trước tin lớn</strong></td><td>Không mở mới, hoặc size cực nhỏ</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===== S13: JOURNAL ===== -->
+<section class="section" id="s13">
+  <div class="section-num" style="background:var(--accent-purple-dim);color:var(--accent-purple);">13 — Journal</div>
+  <h2>Journal — Ghi Mỗi Lệnh</h2>
+
+  <div class="card">
+    <h3><span style="color:var(--accent-purple)">📓</span> Mẫu Journal</h3>
+    <table class="data-table">
+      <tr><th>#</th><th>Ngày</th><th>L/S</th><th>Entry</th><th>SL</th><th>TP</th><th>KQ</th><th>R</th><th>Ghi chú</th></tr>
+      <tr><td>1</td><td>28/04</td><td>Long</td><td>4680</td><td>4660</td><td>4720</td><td><span class="tag tag-green">Win</span></td><td>2R</td><td>Demand+OB, CVD↑</td></tr>
+      <tr><td>2</td><td>28/04</td><td>Short</td><td>4750</td><td>4770</td><td>4710</td><td><span class="tag tag-red">Loss</span></td><td>-1R</td><td>Supply yếu</td></tr>
+    </table>
+  </div>
+
+  <div class="hbox purple">
+    <h3>Sau 50 Lệnh, Review:</h3>
+    <ul class="checklist">
+      <li>Win rate bao nhiêu?</li>
+      <li>Setup nào win rate cao nhất?</li>
+      <li>Thường sai ở đâu? (vào sớm? SL chặt? không kiên nhẫn?)</li>
+      <li>Session nào trade tốt nhất?</li>
+      <li>Cần thêm/bớt gì trong quy trình?</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== S14: SAI LẦM ===== -->
+<section class="section" id="s14">
+  <div class="section-num" style="background:var(--accent-bear-dim);color:var(--accent-bear);">14 — Tránh</div>
+  <h2>Sai Lầm Cần Tránh</h2>
+
+  <div class="card">
+    <ul class="checklist">
+      <li class="x">Chase breakout mà không chờ retest</li>
+      <li class="x">Entry trên 15m khi chưa có tín hiệu confirm</li>
+      <li class="x">Dùng 15m để xác định xu hướng (15m chỉ tối ưu entry)</li>
+      <li class="x">Trade khi không có setup rõ ràng</li>
+      <li class="x">Thêm indicator liên tục</li>
+      <li class="x">Nhảy timeframe lung tung</li>
+      <li class="x">Tăng size sau khi thua (revenge trade)</li>
+      <li class="x">Trade ngay khi tin ra (spread + slippage)</li>
+      <li class="x">Dời SL xa hơn khi đang thua</li>
+      <li class="x">Giữ lệnh qua đêm khi scalp</li>
+      <li class="x">Dùng EMA 200 khung nhỏ để xác định trend lớn</li>
+      <li class="x">Nghĩ S/R test nhiều lần = mạnh hơn (NGƯỢC LẠI: yếu đi)</li>
+      <li class="x">Vào lệnh chỉ vì giá chạm vùng mà không có nến confirm</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Nhập Môn Cùng Lucas — Trading Notes Nâng Cao</p>
+  <p style="margin-top:6px;">Tài liệu giáo dục, không phải lời khuyên đầu tư.</p>
+</footer>
+<script>
+// Progress bar
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+});
+// Scroll reveal
+gsap.registerPlugin(ScrollTrigger);
+document.querySelectorAll('.section').forEach(sec => {
+  ScrollTrigger.create({
+    trigger: sec, start: 'top 85%',
+    onEnter: () => sec.classList.add('visible'),
+  });
+});
+// Sidebar active state
+const navLinks = document.querySelectorAll('.nav-link');
+const sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 200) current = s.id; });
+  navLinks.forEach(l => {
+    l.classList.remove('active');
+    if (l.getAttribute('href') === '#' + current) l.classList.add('active');
+  });
+});
+navLinks.forEach(l => l.addEventListener('click', () => {
+  document.getElementById('sidebar').classList.remove('open');
+}));
+// Hero animation
+gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 1, delay: 0.2 });
+gsap.from('.hero h1', { opacity: 0, y: 40, duration: 1, delay: 0.4 });
+gsap.from('.hero-sub', { opacity: 0, y: 30, duration: 1, delay: 0.6 });
+gsap.from('.hero-tags', { opacity: 0, y: 20, duration: 1, delay: 0.8 });
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"75124c326cb447fe934cde04713ae013","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
