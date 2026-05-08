@@ -355,6 +355,7 @@ footer {
     <div class="nav-section-title">Nâng Cao</div>
   </div>
   <a href="advanced.html" class="nav-link" style="color:var(--accent-purple);"><span class="nav-icon">🚀</span>Trading Notes</a>
+  <a href="bos-choch.html" class="nav-link" style="color:var(--accent-gold);"><span class="nav-icon">⚡</span>BOS vs CHoCH</a>
 </nav>
 
 <!-- ===================== HERO ===================== -->
@@ -673,15 +674,82 @@ footer {
     </svg>
 
     <p><strong>Các mẫu nến quan trọng cần nhớ:</strong></p>
-    <table class="comp-table">
-      <tr><th>Mẫu nến</th><th>Hình dáng</th><th>Ý nghĩa</th></tr>
-      <tr><td><strong>Doji</strong></td><td>Thân rất nhỏ, bóng hai bên dài</td><td>Phe mua và bán cân bằng → có thể đảo chiều</td></tr>
-      <tr><td><strong>Hammer</strong></td><td>Thân nhỏ ở trên, bóng dưới dài</td><td>Xuất hiện ở đáy → tín hiệu đảo chiều tăng</td></tr>
-      <tr><td><strong>Shooting Star</strong></td><td>Thân nhỏ ở dưới, bóng trên dài</td><td>Xuất hiện ở đỉnh → tín hiệu đảo chiều giảm</td></tr>
-      <tr><td><strong>Engulfing</strong></td><td>Nến sau "nuốt" hoàn toàn nến trước</td><td>Tín hiệu đảo chiều mạnh (tăng hoặc giảm)</td></tr>
-      <tr><td><strong>Pin Bar</strong></td><td>Bóng nến rất dài một phía, thân nhỏ</td><td>Giá bị từ chối mạnh tại một vùng → đảo chiều</td></tr>
-      <tr><td><strong>Inside Bar</strong></td><td>Nến sau nằm gọn trong nến trước</td><td>Thị trường đang nén lại, sắp breakout</td></tr>
-    </table>
+
+    <!-- Visual Candlestick Patterns -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin:24px 0;">
+
+      <!-- Doji -->
+      <div style="background:rgba(6,182,212,0.05);border:1px solid rgba(6,182,212,0.15);border-radius:12px;padding:20px;text-align:center;">
+        <svg width="60" height="100" viewBox="0 0 60 100" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="10" x2="30" y2="90" stroke="#94a3b8" stroke-width="2"/>
+          <rect x="18" y="47" width="24" height="6" rx="2" fill="#06b6d4"/>
+        </svg>
+        <h4 style="font-family:var(--font-display);font-size:0.95rem;color:var(--accent-cyan);margin:8px 0 4px;">Doji</h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);">Thân rất nhỏ, bóng hai bên dài. Phe mua & bán cân bằng → có thể đảo chiều.</p>
+      </div>
+
+      <!-- Hammer -->
+      <div style="background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.15);border-radius:12px;padding:20px;text-align:center;">
+        <svg width="60" height="100" viewBox="0 0 60 100" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="15" x2="30" y2="22" stroke="#22c55e" stroke-width="2"/>
+          <rect x="20" y="22" width="20" height="16" rx="3" fill="#22c55e"/>
+          <line x1="30" y1="38" x2="30" y2="88" stroke="#22c55e" stroke-width="2"/>
+        </svg>
+        <h4 style="font-family:var(--font-display);font-size:0.95rem;color:var(--accent-bull);margin:8px 0 4px;">Hammer</h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);">Thân nhỏ ở trên, bóng dưới dài. Xuất hiện ở đáy → tín hiệu đảo chiều tăng.</p>
+      </div>
+
+      <!-- Shooting Star -->
+      <div style="background:rgba(239,68,68,0.05);border:1px solid rgba(239,68,68,0.15);border-radius:12px;padding:20px;text-align:center;">
+        <svg width="60" height="100" viewBox="0 0 60 100" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="12" x2="30" y2="62" stroke="#ef4444" stroke-width="2"/>
+          <rect x="20" y="62" width="20" height="16" rx="3" fill="#ef4444"/>
+          <line x1="30" y1="78" x2="30" y2="85" stroke="#ef4444" stroke-width="2"/>
+        </svg>
+        <h4 style="font-family:var(--font-display);font-size:0.95rem;color:var(--accent-bear);margin:8px 0 4px;">Shooting Star</h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);">Thân nhỏ ở dưới, bóng trên dài. Xuất hiện ở đỉnh → tín hiệu đảo chiều giảm.</p>
+      </div>
+
+      <!-- Engulfing -->
+      <div style="background:rgba(34,197,94,0.05);border:1px solid rgba(34,197,94,0.15);border-radius:12px;padding:20px;text-align:center;">
+        <svg width="80" height="100" viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+          <!-- Small red candle -->
+          <line x1="28" y1="30" x2="28" y2="75" stroke="#ef4444" stroke-width="1.5"/>
+          <rect x="22" y="40" width="12" height="25" rx="2" fill="#ef4444"/>
+          <!-- Large green candle engulfing -->
+          <line x1="52" y1="25" x2="52" y2="80" stroke="#22c55e" stroke-width="1.5"/>
+          <rect x="43" y="32" width="18" height="40" rx="3" fill="#22c55e"/>
+        </svg>
+        <h4 style="font-family:var(--font-display);font-size:0.95rem;color:var(--accent-bull);margin:8px 0 4px;">Engulfing</h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);">Nến sau "nuốt" hoàn toàn nến trước. Tín hiệu đảo chiều mạnh.</p>
+      </div>
+
+      <!-- Pin Bar -->
+      <div style="background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:12px;padding:20px;text-align:center;">
+        <svg width="60" height="100" viewBox="0 0 60 100" xmlns="http://www.w3.org/2000/svg">
+          <line x1="30" y1="12" x2="30" y2="25" stroke="#f59e0b" stroke-width="2"/>
+          <rect x="22" y="25" width="16" height="10" rx="2" fill="#f59e0b"/>
+          <line x1="30" y1="35" x2="30" y2="90" stroke="#f59e0b" stroke-width="2"/>
+        </svg>
+        <h4 style="font-family:var(--font-display);font-size:0.95rem;color:var(--accent-gold);margin:8px 0 4px;">Pin Bar</h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);">Bóng rất dài một phía, thân nhỏ. Giá bị từ chối mạnh tại vùng → đảo chiều.</p>
+      </div>
+
+      <!-- Inside Bar -->
+      <div style="background:rgba(168,85,247,0.05);border:1px solid rgba(168,85,247,0.15);border-radius:12px;padding:20px;text-align:center;">
+        <svg width="80" height="100" viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+          <!-- Large mother candle -->
+          <line x1="28" y1="15" x2="28" y2="88" stroke="#a855f7" stroke-width="1.5"/>
+          <rect x="18" y="28" width="20" height="45" rx="3" fill="#a855f7" opacity="0.6"/>
+          <!-- Small inside candle -->
+          <line x1="52" y1="35" x2="52" y2="70" stroke="#06b6d4" stroke-width="1.5"/>
+          <rect x="44" y="42" width="16" height="20" rx="2" fill="#06b6d4"/>
+        </svg>
+        <h4 style="font-family:var(--font-display);font-size:0.95rem;color:var(--accent-purple);margin:8px 0 4px;">Inside Bar</h4>
+        <p style="font-size:0.8rem;color:var(--text-muted);">Nến sau nằm gọn trong nến trước. Thị trường đang nén lại, sắp breakout.</p>
+      </div>
+
+    </div>
   </div>
 
   <div class="card">
@@ -1103,9 +1171,14 @@ footer {
     <div style="font-family:var(--font-mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--accent-purple);margin-bottom:16px;">Level Up</div>
     <h2 style="font-family:var(--font-display);font-size:clamp(1.8rem,4vw,2.5rem);font-weight:700;margin-bottom:16px;line-height:1.2;background:linear-gradient(135deg,#a855f7,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">Kiến Thức Nâng Cao</h2>
     <p style="color:var(--text-secondary);font-size:1.05rem;margin-bottom:32px;">Đã hoàn thành phần Nhập Môn? Bước tiếp theo là Trading Notes — tổng hợp framework SMC/ICT, quy trình đọc chart chuyên sâu, Volume + CVD, Order Block, FVG, phiên giao dịch theo giờ Việt Nam, và những sai lầm cần tránh.</p>
-    <a href="advanced.html" style="display:inline-flex;align-items:center;gap:10px;padding:16px 36px;border-radius:14px;background:linear-gradient(135deg,rgba(168,85,247,0.15),rgba(245,158,11,0.1));border:1px solid rgba(168,85,247,0.3);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1.1rem;font-weight:600;transition:all 0.3s;">
-      Trading Notes — Lưu Ý Quan Trọng Trong Giao Dịch →
-    </a>
+    <div style="display:flex;flex-direction:column;gap:16px;align-items:center;">
+      <a href="advanced.html" style="display:inline-flex;align-items:center;gap:10px;padding:16px 36px;border-radius:14px;background:linear-gradient(135deg,rgba(168,85,247,0.15),rgba(245,158,11,0.1));border:1px solid rgba(168,85,247,0.3);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1.1rem;font-weight:600;transition:all 0.3s;">
+        Trading Notes — Lưu Ý Quan Trọng Trong Giao Dịch →
+      </a>
+      <a href="bos-choch.html" style="display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:14px;background:linear-gradient(135deg,rgba(34,197,94,0.1),rgba(239,68,68,0.08));border:1px solid rgba(34,197,94,0.25);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1rem;font-weight:600;transition:all 0.3s;">
+        BOS vs CHoCH: Chỉ Cần Hiểu Đúng 1 Lần →
+      </a>
+    </div>
     <p style="color:var(--text-muted);font-size:0.85rem;margin-top:16px;font-family:var(--font-mono);">Dành cho người đã qua bước nhập môn</p>
   </div>
 </section>
@@ -1356,6 +1429,5 @@ gsap.from('.hero-sub', { opacity: 0, y: 30, duration: 1, delay: 0.6 });
 gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 1, delay: 0.8 });
 gsap.from('.scroll-hint', { opacity: 0, duration: 1, delay: 1.2 });
 </script>
-<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"75124c326cb447fe934cde04713ae013","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
