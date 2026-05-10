@@ -66,14 +66,24 @@ body::before {
 #sidebar.open { transform:translateX(0); }
 #sidebar-toggle {
   position:fixed;top:20px;left:20px;z-index:9999;
-  width:44px;height:44px;border-radius:12px;
-  background:rgba(17,24,39,0.8);backdrop-filter:blur(10px);
-  border:1px solid var(--border);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  color:var(--text-primary);font-size:20px;
+  height:46px;padding:0 18px;border-radius:12px;
+  background:rgba(17,24,39,0.85);backdrop-filter:blur(12px);
+  border:1px solid rgba(6,182,212,0.4);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  color:var(--text-primary);font-size:18px;
   transition:all 0.3s;
+  box-shadow:0 0 12px rgba(6,182,212,0.15), 0 4px 16px rgba(0,0,0,0.3);
+  animation: pulse-glow 2.5s ease-in-out infinite;
 }
-#sidebar-toggle:hover { background:var(--bg-card-hover);border-color:var(--accent-cyan); }
+#sidebar-toggle .toggle-label {
+  font-family:var(--font-body);font-size:13px;font-weight:500;
+  letter-spacing:0.5px;color:var(--accent-cyan);
+}
+#sidebar-toggle:hover { background:var(--bg-card-hover);border-color:var(--accent-cyan);box-shadow:0 0 20px rgba(6,182,212,0.3), 0 4px 20px rgba(0,0,0,0.4); }
+@keyframes pulse-glow {
+  0%, 100% { box-shadow:0 0 12px rgba(6,182,212,0.15), 0 4px 16px rgba(0,0,0,0.3); }
+  50% { box-shadow:0 0 20px rgba(6,182,212,0.35), 0 4px 20px rgba(0,0,0,0.4); }
+}
 .nav-section { padding:8px 24px;margin-bottom:4px; }
 .nav-section-title {
   font-family:var(--font-mono);font-size:10px;letter-spacing:2px;
@@ -337,6 +347,7 @@ footer {
 <!-- Sidebar Toggle -->
 <button id="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
   <i class="ph ph-list"></i>
+  <span class="toggle-label">Danh mục</span>
 </button>
 
 <!-- Sidebar Navigation -->
@@ -352,11 +363,18 @@ footer {
   <a href="#section5" class="nav-link"><span class="nav-icon">📋</span>Kế Hoạch Giao Dịch</a>
   <a href="#section6" class="nav-link"><span class="nav-icon">🗺️</span>Lộ Trình Học Tập</a>
   <div class="nav-section" style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
+    <div class="nav-section-title">Nền Tảng</div>
+  </div>
+  <a href="thuat-ngu.html" class="nav-link" style="color:var(--accent-cyan);"><span class="nav-icon">📖</span>Thuật Ngữ Thị Trường</a>
+  <div class="nav-section" style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px;">
     <div class="nav-section-title">Nâng Cao</div>
   </div>
   <a href="advanced.html" class="nav-link" style="color:var(--accent-purple);"><span class="nav-icon">🚀</span>Trading Notes</a>
   <a href="bos-choch.html" class="nav-link" style="color:var(--accent-gold);"><span class="nav-icon">⚡</span>BOS vs CHoCH</a>
+  <a href="fvg.html" class="nav-link" style="color:var(--accent-cyan);"><span class="nav-icon">📐</span>FVG</a>
+  <a href="ob.html" class="nav-link" style="color:#f97316;"><span class="nav-icon">🧱</span>Order Block</a>
 </nav>
+
 
 <!-- ===================== HERO ===================== -->
 <section class="hero" id="hero">
@@ -1178,6 +1196,12 @@ footer {
       <a href="bos-choch.html" style="display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:14px;background:linear-gradient(135deg,rgba(34,197,94,0.1),rgba(239,68,68,0.08));border:1px solid rgba(34,197,94,0.25);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1rem;font-weight:600;transition:all 0.3s;">
         BOS vs CHoCH: Chỉ Cần Hiểu Đúng 1 Lần →
       </a>
+      <a href="fvg.html" style="display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:14px;background:linear-gradient(135deg,rgba(6,182,212,0.1),rgba(168,85,247,0.08));border:1px solid rgba(6,182,212,0.25);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1rem;font-weight:600;transition:all 0.3s;">
+        FVG — Fair Value Gap: Khoảng Giá Hội Tụ →
+      </a>
+      <a href="ob.html" style="display:inline-flex;align-items:center;gap:10px;padding:14px 32px;border-radius:14px;background:linear-gradient(135deg,rgba(249,115,22,0.1),rgba(34,197,94,0.08));border:1px solid rgba(249,115,22,0.25);color:var(--text-primary);text-decoration:none;font-family:var(--font-display);font-size:1rem;font-weight:600;transition:all 0.3s;">
+        Order Block: Nơi Smart Money Vào Lệnh →
+      </a>
     </div>
     <p style="color:var(--text-muted);font-size:0.85rem;margin-top:16px;font-family:var(--font-mono);">Dành cho người đã qua bước nhập môn</p>
   </div>
@@ -1428,6 +1452,7 @@ gsap.from('.hero h1', { opacity: 0, y: 40, duration: 1, delay: 0.4 });
 gsap.from('.hero-sub', { opacity: 0, y: 30, duration: 1, delay: 0.6 });
 gsap.from('.hero-stats', { opacity: 0, y: 30, duration: 1, delay: 0.8 });
 gsap.from('.scroll-hint', { opacity: 0, duration: 1, delay: 1.2 });
+
 </script>
 </body>
 </html>

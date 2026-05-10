@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhập Môn Cùng Lucas — FVG: Fair Value Gap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root {
+  --bg-deep: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2332;
+  --border: #1e293b;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-bull: #22c55e;
+  --accent-bull-dim: rgba(34,197,94,0.15);
+  --accent-bear: #ef4444;
+  --accent-bear-dim: rgba(239,68,68,0.15);
+  --accent-gold: #f59e0b;
+  --accent-gold-dim: rgba(245,158,11,0.12);
+  --accent-cyan: #06b6d4;
+  --accent-cyan-dim: rgba(6,182,212,0.12);
+  --accent-purple: #a855f7;
+  --accent-purple-dim: rgba(168,85,247,0.12);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+body::before {
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.4;
+}
+#progress-bar {
+  position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,var(--accent-cyan),var(--accent-gold),var(--accent-purple));
+  z-index:10000;transition:width 0.1s linear;width:0%;
+}
+.back-btn {
+  position:fixed;top:20px;left:20px;z-index:9999;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:12px;
+  background:rgba(17,24,39,0.85);backdrop-filter:blur(12px);
+  border:1px solid var(--border);color:var(--text-primary);
+  text-decoration:none;font-size:14px;font-family:var(--font-body);
+  transition:all 0.3s;
+}
+.back-btn:hover { border-color:var(--accent-cyan);background:var(--bg-card-hover); }
+main { max-width:1100px;margin:0 auto;padding:0 24px; }
+.hero {
+  min-height:60vh;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;
+  padding:100px 20px 60px;
+}
+.hero-badge {
+  font-family:var(--font-mono);font-size:12px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent-cyan);
+  border:1px solid rgba(6,182,212,0.3);padding:6px 20px;
+  border-radius:100px;margin-bottom:24px;background:var(--accent-cyan-dim);
+}
+.hero h1 {
+  font-family:var(--font-display);font-size:clamp(2rem,5vw,3.2rem);
+  font-weight:700;line-height:1.15;margin-bottom:20px;
+  background:linear-gradient(135deg,#06b6d4 0%,#e2e8f0 40%,#a855f7 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub {
+  font-size:clamp(0.95rem,2vw,1.1rem);color:var(--text-secondary);
+  max-width:620px;margin-bottom:16px;
+}
+.section {
+  padding:70px 0;border-top:1px solid var(--border);
+  opacity:0;transform:translateY(40px);
+}
+.section.visible { opacity:1;transform:translateY(0);transition:all 0.8s cubic-bezier(0.16,1,0.3,1); }
+.section-num {
+  font-family:var(--font-mono);font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;display:inline-block;
+  padding:4px 14px;border-radius:6px;margin-bottom:16px;
+}
+.section h2 {
+  font-family:var(--font-display);font-size:clamp(1.5rem,3.5vw,2.2rem);
+  font-weight:700;margin-bottom:12px;line-height:1.2;
+}
+.section .intro { font-size:1rem;color:var(--text-secondary);margin-bottom:36px;max-width:700px; }
+.img-container {
+  width:100%;border-radius:16px;overflow:hidden;
+  border:1px solid var(--border);margin:24px 0;
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);
+}
+.img-container img {
+  width:100%;height:auto;display:block;
+}
+footer {
+  text-align:center;padding:50px 20px;border-top:1px solid var(--border);
+  color:var(--text-muted);font-size:12px;font-family:var(--font-mono);
+}
+/* TOC */
+.toc { position:fixed;top:80px;right:20px;z-index:9998;background:rgba(17,24,39,0.92);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:14px;padding:16px 20px;max-width:220px;display:none; }
+@media(min-width:1280px){ .toc { display:block; } }
+.toc-title { font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent-cyan);margin-bottom:12px; }
+.toc a { display:block;padding:5px 0;font-size:12px;color:var(--text-muted);text-decoration:none;transition:color 0.2s;border-left:2px solid transparent;padding-left:10px; }
+.toc a:hover,.toc a.active { color:var(--text-primary);border-left-color:var(--accent-cyan); }
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+<a href="index.html" class="back-btn">&larr; Quay lại Nhập Môn</a>
+<nav class="toc">
+  <div class="toc-title">Mục lục</div>
+  <a href="#s1">01. Bản Chất & Cách Hoạt Động</a>
+  <a href="#s2">02. Phân Loại FVG</a>
+  <a href="#s3">03. Chiến Lược Entry</a>
+  <a href="#s4">04. Checklist Chuyên Nghiệp</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Kiến Thức Nâng Cao</div>
+  <h1>FVG — Fair Value Gap<br>Khoảng Giá Hội Tụ</h1>
+  <p class="hero-sub">FVG là một trong những khái niệm cốt lõi của Smart Money Concept. Hiểu được FVG giúp bạn xác định vùng giá "chưa được giao dịch đầy đủ" — nơi mà giá có xu hướng quay lại.</p>
+  <p style="color:var(--accent-gold);font-family:var(--font-mono);font-size:13px;font-style:italic;">Nội dung nâng cao từ Lucas — dành cho người đã nắm vững phần Nhập Môn.</p>
+</section>
+
+<main>
+
+<!-- Section 1: FVG Bản Chất & Cách Hoạt Động -->
+<section class="section" id="s1">
+  <div class="section-num" style="background:var(--accent-cyan-dim);color:var(--accent-cyan);">01 — Bản Chất & Cách Hoạt Động</div>
+  <h2>FVG — Bản Chất và Cách Hoạt Động</h2>
+  <p class="intro">FVG hình thành khi có sự mất cân bằng giữa lực mua và bán, tạo ra khoảng trống giá chưa được giao dịch. Đây là nơi giá thường quay lại để "lấp đầy" trước khi tiếp tục xu hướng.</p>
+  <div class="img-container">
+    <img src="img-fvg-01-overview.png" alt="FVG - Bản chất và cách hoạt động">
+  </div>
+</section>
+
+<!-- Section 2: Phân Loại FVG -->
+<section class="section" id="s2">
+  <div class="section-num" style="background:var(--accent-bull-dim);color:var(--accent-bull);">02 — Phân Loại FVG</div>
+  <h2>Phân Loại FVG Trong Trading</h2>
+  <p class="intro">Có 3 loại FVG chính: Bullish FVG (tăng), Bearish FVG (giảm), và Inverse FVG (ngược). Mỗi loại có đặc điểm và cách sử dụng riêng trong giao dịch.</p>
+  <div class="img-container">
+    <img src="img-fvg-02-types.png" alt="Phân loại FVG trong trading">
+  </div>
+</section>
+
+<!-- Section 3: Chiến Lược Entry -->
+<section class="section" id="s3">
+  <div class="section-num" style="background:var(--accent-gold-dim);color:var(--accent-gold);">03 — Chiến Lược Entry</div>
+  <h2>Chiến Lược Entry Với FVG</h2>
+  <p class="intro">3 cách vào lệnh phổ biến: Aggressor Entry (vào ngay FVG), CE Entry (vào tại 50% FVG), và Conservative Entry (đợi xác nhận tại đáy FVG). Mỗi cách có R:R và tỷ lệ thắng khác nhau.</p>
+  <div class="img-container">
+    <img src="img-fvg-03-entry.png" alt="Chiến lược entry với FVG">
+  </div>
+</section>
+
+<!-- Section 4: Checklist Giao Dịch -->
+<section class="section" id="s4">
+  <div class="section-num" style="background:var(--accent-purple-dim);color:var(--accent-purple);">04 — Checklist Chuyên Nghiệp</div>
+  <h2>Checklist Giao Dịch FVG Chuyên Nghiệp</h2>
+  <p class="intro">Tư duy cốt lõi, phân loại và cách xử lý FVG, quy tắc vào lệnh, thời điểm giao dịch tốt, và những sai lầm cần tránh. Tất cả trong 1 checklist đầy đủ.</p>
+  <div class="img-container">
+    <img src="img-fvg-04-checklist.png" alt="Checklist giao dịch FVG chuyên nghiệp">
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Nhập Môn Cùng Lucas — FVG: Fair Value Gap</p>
+  <p style="margin-top:6px;">Tài liệu giáo dục, không phải lời khuyên đầu tư.</p>
+</footer>
+<script>
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+});
+gsap.registerPlugin(ScrollTrigger);
+document.querySelectorAll('.section').forEach(sec => {
+  ScrollTrigger.create({
+    trigger: sec, start: 'top 85%',
+    onEnter: () => sec.classList.add('visible'),
+  });
+});
+gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 1, delay: 0.2 });
+gsap.from('.hero h1', { opacity: 0, y: 40, duration: 1, delay: 0.4 });
+gsap.from('.hero-sub', { opacity: 0, y: 30, duration: 1, delay: 0.6 });
+// TOC active state
+const tocLinks = document.querySelectorAll('.toc a');
+const sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(sec => {
+    const top = sec.offsetTop - 200;
+    if(window.scrollY >= top) current = sec.getAttribute('id');
+  });
+  tocLinks.forEach(link => {
+    link.classList.remove('active');
+    if(link.getAttribute('href') === '#' + current) link.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

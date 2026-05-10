@@ -62,37 +62,62 @@ body::before {
   transition:all 0.3s;
 }
 .back-btn:hover { border-color:var(--accent-cyan);background:var(--bg-card-hover); }
-/* Sidebar */
-#sidebar {
-  position:fixed;right:0;top:0;width:260px;height:100vh;
-  background:rgba(10,14,23,0.95);backdrop-filter:blur(20px);
-  border-left:1px solid var(--border);z-index:9998;
-  transform:translateX(100%);transition:transform 0.4s cubic-bezier(0.16,1,0.3,1);
-  overflow-y:auto;padding:80px 0 40px;
+/* TOC */
+.toc { position:fixed;top:80px;right:20px;z-index:9998;background:rgba(17,24,39,0.92);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:14px;padding:16px 20px;max-width:220px;display:none; }
+@media(min-width:1280px){ .toc { display:block; } }
+.toc-title { font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent-purple);margin-bottom:12px; }
+.toc a { display:block;padding:5px 0;font-size:12px;color:var(--text-muted);text-decoration:none;transition:color 0.2s;border-left:2px solid transparent;padding-left:10px; }
+.toc a:hover,.toc a.active { color:var(--text-primary);border-left-color:var(--accent-purple); }
+/* FAB - Mobile */
+.fab-toggle {
+  display:none;position:fixed;bottom:24px;right:24px;z-index:9999;
+  width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent-purple),#7c3aed);
+  border:none;cursor:pointer;
+  box-shadow:0 4px 20px rgba(168,85,247,0.4);
+  color:#fff;font-size:22px;
+  transition:all 0.3s;
+  align-items:center;justify-content:center;
 }
-#sidebar.open { transform:translateX(0); }
-#sidebar-toggle {
-  position:fixed;top:20px;right:20px;z-index:9999;
-  width:44px;height:44px;border-radius:12px;
-  background:rgba(17,24,39,0.8);backdrop-filter:blur(10px);
-  border:1px solid var(--border);cursor:pointer;
-  display:flex;align-items:center;justify-content:center;
-  color:var(--text-primary);font-size:18px;
-  transition:all 0.3s;font-family:var(--font-mono);
+.fab-toggle:hover { transform:scale(1.1);box-shadow:0 6px 28px rgba(168,85,247,0.5); }
+.fab-toggle.open { transform:rotate(45deg); }
+/* Mobile drawer */
+.mobile-drawer {
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  z-index:9998;background:rgba(10,14,23,0.97);backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);border-radius:20px 20px 0 0;
+  max-height:60vh;overflow-y:auto;padding:24px 16px 32px;
+  transform:translateY(100%);transition:transform 0.4s cubic-bezier(0.16,1,0.3,1);
 }
-#sidebar-toggle:hover { background:var(--bg-card-hover);border-color:var(--accent-purple); }
-.nav-link {
-  display:flex;align-items:center;gap:10px;padding:10px 24px;
-  color:var(--text-secondary);text-decoration:none;font-size:13px;
-  transition:all 0.2s;border-right:2px solid transparent;
+.mobile-drawer.open { transform:translateY(0); }
+.mobile-drawer-title {
+  font-family:var(--font-display);font-size:14px;font-weight:600;
+  color:var(--accent-purple);margin-bottom:16px;padding:0 8px;
+  letter-spacing:0.5px;
 }
-.nav-link:hover,.nav-link.active {
-  color:var(--text-primary);background:rgba(168,85,247,0.05);
-  border-right-color:var(--accent-purple);
+.mobile-drawer-item {
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:10px;
+  text-decoration:none;color:var(--text-secondary);
+  font-size:14px;transition:all 0.2s;
 }
-.nav-link .nav-num {
+.mobile-drawer-item:hover,.mobile-drawer-item.active {
+  background:rgba(168,85,247,0.08);color:var(--text-primary);
+}
+.mobile-drawer-item .mdi-num {
   font-family:var(--font-mono);font-size:11px;color:var(--accent-purple);
-  min-width:24px;
+  background:var(--accent-purple-dim);padding:3px 7px;border-radius:6px;
+  min-width:28px;text-align:center;
+}
+.mobile-overlay {
+  display:none;position:fixed;inset:0;z-index:9997;
+  background:rgba(0,0,0,0.5);opacity:0;transition:opacity 0.3s;
+}
+.mobile-overlay.open { opacity:1; }
+@media(max-width:900px) {
+  .fab-toggle { display:flex; }
+  .mobile-drawer { display:block; }
+  .mobile-overlay { display:block; }
 }
 /* Main */
 main { max-width:880px;margin:0 auto;padding:0 24px; }
@@ -240,26 +265,45 @@ footer {
 <!-- Back Button -->
 <a href="index.html" class="back-btn">← Quay lại Nhập Môn</a>
 
-<!-- Sidebar Toggle -->
-<button id="sidebar-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
-
-<!-- Sidebar -->
-<nav id="sidebar">
-  <a href="#s1" class="nav-link"><span class="nav-num">01</span>Khung giờ & Vai trò</a>
-  <a href="#s2" class="nav-link"><span class="nav-num">02</span>Setup trên Chart</a>
-  <a href="#s3" class="nav-link"><span class="nav-num">03</span>Đọc Price Action</a>
-  <a href="#s4" class="nav-link"><span class="nav-num">04</span>Đọc Volume & CVD</a>
-  <a href="#s5" class="nav-link"><span class="nav-num">05</span>Quy tắc vào lệnh</a>
-  <a href="#s6" class="nav-link"><span class="nav-num">06</span>S/D & Order Block</a>
-  <a href="#s7" class="nav-link"><span class="nav-num">07</span>Multi-Timeframe</a>
-  <a href="#s8" class="nav-link"><span class="nav-num">08</span>Breakout thật vs giả</a>
-  <a href="#s9" class="nav-link"><span class="nav-num">09</span>Phiên giao dịch</a>
-  <a href="#s10" class="nav-link"><span class="nav-num">10</span>Tin tức & Vàng</a>
-  <a href="#s11" class="nav-link"><span class="nav-num">11</span>Vàng vs BTC</a>
-  <a href="#s12" class="nav-link"><span class="nav-num">12</span>Risk Management</a>
-  <a href="#s13" class="nav-link"><span class="nav-num">13</span>Journal</a>
-  <a href="#s14" class="nav-link"><span class="nav-num">14</span>Sai lầm cần tránh</a>
+<!-- TOC Navigation - Desktop -->
+<nav class="toc">
+  <div class="toc-title">Mục lục</div>
+  <a href="#s1">01. Khung giờ</a>
+  <a href="#s2">02. Chart Setup</a>
+  <a href="#s3">03. Price Action</a>
+  <a href="#s4">04. Volume & CVD</a>
+  <a href="#s5">05. Vào lệnh</a>
+  <a href="#s6">06. S/D & OB</a>
+  <a href="#s7">07. MTF</a>
+  <a href="#s8">08. Breakout</a>
+  <a href="#s9">09. Phiên GD</a>
+  <a href="#s10">10. Tin tức</a>
+  <a href="#s11">11. Vàng vs BTC</a>
+  <a href="#s12">12. Risk</a>
+  <a href="#s13">13. Journal</a>
+  <a href="#s14">14. Sai lầm</a>
 </nav>
+
+<!-- FAB + Mobile Drawer -->
+<div class="mobile-overlay" id="mobileOverlay" onclick="closeMobileDrawer()"></div>
+<button class="fab-toggle" id="fabToggle" onclick="toggleMobileDrawer()">☰</button>
+<div class="mobile-drawer" id="mobileDrawer">
+  <div class="mobile-drawer-title">Mục lục</div>
+  <a href="#s1" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">01</span>Khung giờ & Vai trò</a>
+  <a href="#s2" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">02</span>Setup trên Chart</a>
+  <a href="#s3" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">03</span>Đọc Price Action</a>
+  <a href="#s4" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">04</span>Đọc Volume & CVD</a>
+  <a href="#s5" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">05</span>Quy tắc vào lệnh</a>
+  <a href="#s6" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">06</span>S/D & Order Block</a>
+  <a href="#s7" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">07</span>Multi-Timeframe</a>
+  <a href="#s8" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">08</span>Breakout thật vs giả</a>
+  <a href="#s9" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">09</span>Phiên giao dịch</a>
+  <a href="#s10" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">10</span>Tin tức & Vàng</a>
+  <a href="#s11" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">11</span>Vàng vs BTC</a>
+  <a href="#s12" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">12</span>Risk Management</a>
+  <a href="#s13" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">13</span>Journal</a>
+  <a href="#s14" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">14</span>Sai lầm cần tránh</a>
+</div>
 
 <!-- HERO -->
 <section class="hero">
@@ -791,20 +835,40 @@ document.querySelectorAll('.section').forEach(sec => {
     onEnter: () => sec.classList.add('visible'),
   });
 });
-// Sidebar active state
-const navLinks = document.querySelectorAll('.nav-link');
+// TOC active state
+const tocLinks = document.querySelectorAll('.toc a');
 const sections = document.querySelectorAll('.section');
 window.addEventListener('scroll', () => {
   let current = '';
-  sections.forEach(s => { if (window.scrollY >= s.offsetTop - 200) current = s.id; });
-  navLinks.forEach(l => {
-    l.classList.remove('active');
-    if (l.getAttribute('href') === '#' + current) l.classList.add('active');
+  sections.forEach(sec => {
+    const top = sec.offsetTop - 200;
+    if(window.scrollY >= top) current = sec.getAttribute('id');
+  });
+  tocLinks.forEach(link => {
+    link.classList.remove('active');
+    if(link.getAttribute('href') === '#' + current) link.classList.add('active');
   });
 });
-navLinks.forEach(l => l.addEventListener('click', () => {
-  document.getElementById('sidebar').classList.remove('open');
-}));
+// Mobile drawer
+function toggleMobileDrawer() {
+  const drawer = document.getElementById('mobileDrawer');
+  const overlay = document.getElementById('mobileOverlay');
+  const fab = document.getElementById('fabToggle');
+  const isOpen = drawer.classList.contains('open');
+  if (isOpen) { closeMobileDrawer(); } else {
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+    fab.classList.add('open');
+    fab.innerHTML = '✕';
+  }
+}
+function closeMobileDrawer() {
+  document.getElementById('mobileDrawer').classList.remove('open');
+  document.getElementById('mobileOverlay').classList.remove('open');
+  const fab = document.getElementById('fabToggle');
+  fab.classList.remove('open');
+  fab.innerHTML = '☰';
+}
 // Hero animation
 gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 1, delay: 0.2 });
 gsap.from('.hero h1', { opacity: 0, y: 40, duration: 1, delay: 0.4 });

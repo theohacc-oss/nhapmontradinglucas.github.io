@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nhập Môn Cùng Lucas — Thuật Ngữ Thị Trường</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500;600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<style>
+:root {
+  --bg-deep: #0a0e17;
+  --bg-card: #111827;
+  --bg-card-hover: #1a2332;
+  --border: #1e293b;
+  --text-primary: #e2e8f0;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --accent-bull: #22c55e;
+  --accent-bull-dim: rgba(34,197,94,0.15);
+  --accent-bear: #ef4444;
+  --accent-bear-dim: rgba(239,68,68,0.15);
+  --accent-gold: #f59e0b;
+  --accent-gold-dim: rgba(245,158,11,0.12);
+  --accent-cyan: #06b6d4;
+  --accent-cyan-dim: rgba(6,182,212,0.12);
+  --accent-purple: #a855f7;
+  --accent-purple-dim: rgba(168,85,247,0.12);
+  --font-display: 'Space Grotesk', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg-deep);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  line-height: 1.75;
+  overflow-x: hidden;
+}
+body::before {
+  content:'';position:fixed;top:0;left:0;width:100%;height:100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:9999;opacity:0.4;
+}
+#progress-bar {
+  position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,var(--accent-cyan),var(--accent-gold),var(--accent-purple));
+  z-index:10000;transition:width 0.1s linear;width:0%;
+}
+.back-btn {
+  position:fixed;top:20px;left:20px;z-index:9999;
+  display:inline-flex;align-items:center;gap:8px;
+  padding:10px 20px;border-radius:12px;
+  background:rgba(17,24,39,0.85);backdrop-filter:blur(12px);
+  border:1px solid var(--border);color:var(--text-primary);
+  text-decoration:none;font-size:14px;font-family:var(--font-body);
+  transition:all 0.3s;
+}
+.back-btn:hover { border-color:var(--accent-cyan);background:var(--bg-card-hover); }
+/* TOC */
+.toc { position:fixed;top:80px;right:20px;z-index:9998;background:rgba(17,24,39,0.92);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:14px;padding:16px 20px;max-width:220px;display:none; }
+@media(min-width:1280px){ .toc { display:block; } }
+.toc-title { font-family:var(--font-mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--accent-cyan);margin-bottom:12px; }
+.toc a { display:block;padding:5px 0;font-size:12px;color:var(--text-muted);text-decoration:none;transition:color 0.2s;border-left:2px solid transparent;padding-left:10px; }
+.toc a:hover,.toc a.active { color:var(--text-primary);border-left-color:var(--accent-cyan); }
+/* FAB - Mobile */
+.fab-toggle {
+  display:none;position:fixed;bottom:24px;right:24px;z-index:9999;
+  width:54px;height:54px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent-cyan),#0891b2);
+  border:none;cursor:pointer;
+  box-shadow:0 4px 20px rgba(6,182,212,0.4);
+  color:#fff;font-size:22px;
+  transition:all 0.3s;
+  align-items:center;justify-content:center;
+}
+.fab-toggle:hover { transform:scale(1.1);box-shadow:0 6px 28px rgba(6,182,212,0.5); }
+.fab-toggle.open { transform:rotate(45deg); }
+/* Mobile drawer */
+.mobile-drawer {
+  display:none;position:fixed;bottom:0;left:0;right:0;
+  z-index:9998;background:rgba(10,14,23,0.97);backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);border-radius:20px 20px 0 0;
+  max-height:60vh;overflow-y:auto;padding:24px 16px 32px;
+  transform:translateY(100%);transition:transform 0.4s cubic-bezier(0.16,1,0.3,1);
+}
+.mobile-drawer.open { transform:translateY(0); }
+.mobile-drawer-title {
+  font-family:var(--font-display);font-size:14px;font-weight:600;
+  color:var(--accent-cyan);margin-bottom:16px;padding:0 8px;
+}
+.mobile-drawer-item {
+  display:flex;align-items:center;gap:12px;
+  padding:12px 14px;border-radius:10px;
+  text-decoration:none;color:var(--text-secondary);
+  font-size:14px;transition:all 0.2s;
+}
+.mobile-drawer-item:hover,.mobile-drawer-item.active {
+  background:rgba(6,182,212,0.08);color:var(--text-primary);
+}
+.mobile-drawer-item .mdi-num {
+  font-family:var(--font-mono);font-size:11px;color:var(--accent-cyan);
+  background:var(--accent-cyan-dim);padding:3px 7px;border-radius:6px;
+  min-width:28px;text-align:center;
+}
+.mobile-overlay {
+  display:none;position:fixed;inset:0;z-index:9997;
+  background:rgba(0,0,0,0.5);opacity:0;transition:opacity 0.3s;
+}
+.mobile-overlay.open { opacity:1; }
+@media(max-width:900px) {
+  .fab-toggle { display:flex; }
+  .mobile-drawer { display:block; }
+  .mobile-overlay { display:block; }
+}
+main { max-width:880px;margin:0 auto;padding:0 24px; }
+.hero {
+  min-height:60vh;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;text-align:center;
+  padding:100px 20px 60px;
+}
+.hero-badge {
+  font-family:var(--font-mono);font-size:12px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--accent-cyan);
+  border:1px solid rgba(6,182,212,0.3);padding:6px 20px;
+  border-radius:100px;margin-bottom:24px;background:var(--accent-cyan-dim);
+}
+.hero h1 {
+  font-family:var(--font-display);font-size:clamp(2rem,5vw,3.2rem);
+  font-weight:700;line-height:1.15;margin-bottom:20px;
+  background:linear-gradient(135deg,#e2e8f0 0%,#06b6d4 50%,#a855f7 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.hero-sub {
+  font-size:clamp(0.95rem,2vw,1.1rem);color:var(--text-secondary);
+  max-width:620px;margin-bottom:16px;
+}
+.section {
+  padding:70px 0;border-top:1px solid var(--border);
+  opacity:0;transform:translateY(40px);
+}
+.section.visible { opacity:1;transform:translateY(0);transition:all 0.8s cubic-bezier(0.16,1,0.3,1); }
+.section-num {
+  font-family:var(--font-mono);font-size:11px;letter-spacing:2px;
+  text-transform:uppercase;display:inline-block;
+  padding:4px 14px;border-radius:6px;margin-bottom:16px;
+}
+.section h2 {
+  font-family:var(--font-display);font-size:clamp(1.5rem,3.5vw,2.2rem);
+  font-weight:700;margin-bottom:12px;line-height:1.2;
+}
+.section .intro { font-size:1rem;color:var(--text-secondary);margin-bottom:36px;max-width:700px; }
+.card {
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:16px;padding:28px;margin-bottom:20px;transition:all 0.3s;
+}
+.card:hover { border-color:rgba(6,182,212,0.3);background:var(--bg-card-hover); }
+.card h3 {
+  font-family:var(--font-display);font-size:1.1rem;font-weight:600;
+  margin-bottom:10px;display:flex;align-items:center;gap:10px;
+}
+.card p,.card li { color:var(--text-secondary);font-size:0.93rem; }
+.card ul { list-style:none;padding:0; }
+.card li { padding:6px 0;padding-left:22px;position:relative; }
+.card li::before { content:'▹';position:absolute;left:0;color:var(--accent-cyan);font-weight:bold; }
+.term {
+  background:var(--bg-card);border:1px solid var(--border);
+  border-radius:12px;padding:20px 24px;margin-bottom:14px;transition:all 0.3s;
+}
+.term:hover { border-color:rgba(6,182,212,0.3);background:var(--bg-card-hover); }
+.term-name {
+  font-family:var(--font-display);font-weight:700;font-size:1rem;
+  color:var(--text-primary);margin-bottom:4px;
+}
+.term-name span {
+  font-family:var(--font-mono);font-size:0.8rem;color:var(--accent-cyan);
+  margin-left:8px;font-weight:400;
+}
+.term-desc { color:var(--text-secondary);font-size:0.9rem;margin-bottom:6px; }
+.term-example {
+  background:rgba(6,182,212,0.05);border:1px solid rgba(6,182,212,0.15);
+  border-radius:8px;padding:10px 14px;margin-top:8px;
+  font-size:0.85rem;color:var(--text-secondary);
+}
+.term-example strong { color:var(--accent-gold); }
+.data-table {
+  width:100%;border-collapse:separate;border-spacing:0;
+  border-radius:12px;overflow:hidden;margin:16px 0;
+  border:1px solid var(--border);font-size:0.88rem;
+}
+.data-table th {
+  background:rgba(6,182,212,0.1);color:var(--accent-cyan);
+  font-family:var(--font-display);font-weight:600;
+  padding:12px 16px;text-align:left;border-bottom:1px solid var(--border);
+}
+.data-table td {
+  padding:10px 16px;color:var(--text-secondary);
+  border-bottom:1px solid var(--border);background:var(--bg-card);
+}
+.data-table tr:last-child td { border-bottom:none; }
+.data-table tr:hover td { background:var(--bg-card-hover); }
+.hbox {
+  border-radius:14px;padding:28px;margin:24px 0;position:relative;overflow:hidden;
+}
+.hbox.cyan { background:linear-gradient(135deg,rgba(6,182,212,0.08),rgba(6,182,212,0.02));border:1px solid rgba(6,182,212,0.2); }
+.hbox.gold { background:linear-gradient(135deg,rgba(245,158,11,0.08),rgba(245,158,11,0.02));border:1px solid rgba(245,158,11,0.2); }
+.hbox.red { background:linear-gradient(135deg,rgba(239,68,68,0.08),rgba(239,68,68,0.02));border:1px solid rgba(239,68,68,0.2); }
+.hbox.green { background:linear-gradient(135deg,rgba(34,197,94,0.08),rgba(34,197,94,0.02));border:1px solid rgba(34,197,94,0.2); }
+.hbox.purple { background:linear-gradient(135deg,rgba(168,85,247,0.08),rgba(168,85,247,0.02));border:1px solid rgba(168,85,247,0.2); }
+.hbox h3 { font-family:var(--font-display);font-size:1.15rem;font-weight:600;margin-bottom:10px; }
+.hbox p,.hbox li { color:var(--text-secondary);font-size:0.93rem; }
+.tag { display:inline-block;padding:2px 10px;border-radius:6px;font-size:11px;font-family:var(--font-mono);font-weight:500; }
+.tag-green { background:var(--accent-bull-dim);color:var(--accent-bull); }
+.tag-red { background:var(--accent-bear-dim);color:var(--accent-bear); }
+.tag-gold { background:var(--accent-gold-dim);color:var(--accent-gold); }
+.tag-cyan { background:var(--accent-cyan-dim);color:var(--accent-cyan); }
+@media(max-width:700px){
+  main{padding:0 16px;}
+  .section{padding:50px 0;}
+}
+footer {
+  text-align:center;padding:50px 20px;border-top:1px solid var(--border);
+  color:var(--text-muted);font-size:12px;font-family:var(--font-mono);
+}
+</style>
+</head>
+<body>
+<div id="progress-bar"></div>
+<a href="index.html" class="back-btn">← Quay lại Nhập Môn</a>
+<nav class="toc">
+  <div class="toc-title">Mục lục</div>
+  <a href="#s1">01. Loại Lệnh</a>
+  <a href="#s2">02. Vào/Ra Lệnh</a>
+  <a href="#s3">03. Cấu Trúc TT</a>
+  <a href="#s4">04. Tâm Lý</a>
+  <a href="#s5">05. Quản Lý Vốn</a>
+  <a href="#s6">06. Liquidity</a>
+  <a href="#s7">07. Gap & FVG</a>
+</nav>
+
+<!-- FAB + Mobile Drawer -->
+<div class="mobile-overlay" id="mobileOverlay" onclick="closeMobileDrawer()"></div>
+<button class="fab-toggle" id="fabToggle" onclick="toggleMobileDrawer()">☰</button>
+<div class="mobile-drawer" id="mobileDrawer">
+  <div class="mobile-drawer-title">Mục lục</div>
+  <a href="#s1" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">01</span>Các Loại Lệnh</a>
+  <a href="#s2" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">02</span>Vào/Ra Lệnh</a>
+  <a href="#s3" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">03</span>Cấu Trúc Thị Trường</a>
+  <a href="#s4" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">04</span>Tâm Lý & Thị Trường</a>
+  <a href="#s5" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">05</span>Quản Lý Vốn</a>
+  <a href="#s6" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">06</span>Liquidity</a>
+  <a href="#s7" class="mobile-drawer-item" onclick="closeMobileDrawer()"><span class="mdi-num">07</span>Gap & FVG</a>
+</div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Thuật Ngữ Thị Trường</div>
+  <h1>Từ Điển Trading<br>Dành Cho Người Mới</h1>
+  <p class="hero-sub">Tổng hợp tất cả thuật ngữ cơ bản trong giao dịch — từ các loại lệnh, cấu trúc thị trường, tâm lý đến quản lý vốn. Mỗi thuật ngữ kèm ví dụ thực tế dễ hiểu.</p>
+  <p style="color:var(--accent-gold);font-family:var(--font-mono);font-size:13px;font-style:italic;">Kiến thức nền tảng bắt buộc trước khi bắt đầu giao dịch.</p>
+</section>
+
+<main>
+
+<!-- ===== S1: CÁC LOẠI LỆNH ===== -->
+<section class="section" id="s1">
+  <div class="section-num" style="background:var(--accent-cyan-dim);color:var(--accent-cyan);">01 — Order Types</div>
+  <h2>Các Loại Lệnh (Order Types)</h2>
+  <p class="intro">Hiểu rõ từng loại lệnh giúp bạn vào/ra thị trường chính xác và kiểm soát rủi ro tốt hơn.</p>
+
+  <div class="term">
+    <div class="term-name">Market Order <span>Lệnh thị trường</span></div>
+    <p class="term-desc">Mua/bán ngay lập tức tại giá hiện tại trên thị trường. Khớp lệnh ngay nhưng có thể bị trượt giá (slippage) nếu biến động mạnh.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> BTC đang ở $67,000, bạn nhấn Market Buy → mua ngay tại ~$67,000.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Limit Order <span>Lệnh giới hạn</span></div>
+    <p class="term-desc">Đặt lệnh mua/bán tại MỘT MỨC GIÁ CỤ THỂ mà bạn muốn. Lệnh chỉ khớp khi giá chạm đến mức bạn đặt.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> BTC đang $67,000, bạn đặt Limit Buy tại $65,000. Lệnh chỉ khớp khi giá giảm xuống $65,000.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Stop Order (Stop Market) <span>Lệnh dừng</span></div>
+    <p class="term-desc">Khi giá chạm mức bạn đặt → tự động chuyển thành Market Order. Thường dùng để cắt lỗ hoặc vào lệnh khi breakout.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Bạn Long BTC tại $67,000, đặt Stop Loss tại $66,000. Khi giá chạm $66,000 → tự động bán ra.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Stop Limit Order <span>Lệnh dừng giới hạn</span></div>
+    <p class="term-desc">Kết hợp Stop + Limit: Khi giá chạm mức Stop → tự động đặt Limit Order. An toàn hơn (không bị slippage), nhưng có rủi ro không khớp.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Stop tại $66,000, Limit tại $65,900. Giá chạm $66,000 → đặt lệnh bán tại $65,900.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Trailing Stop <span>Lệnh dừng lời di động</span></div>
+    <p class="term-desc">Stop Loss tự động DI CHUYỂN THEO GIÁ khi giá đi đúng hướng. Khi giá quay đầu một khoảng (trailing distance) → tự động chốt lời.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Long BTC tại $67,000, đặt Trailing Stop 2%. Giá tăng lên $70,000 → SL tự dời lên $68,600. Giá giảm 2% từ đỉnh → tự chốt.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">OCO (One Cancels the Other) <span>Lệnh hủy lẫn nhau</span></div>
+    <p class="term-desc">Đặt 2 lệnh cùng lúc (TP + SL). Khi 1 lệnh khớp → lệnh còn lại tự hủy.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Long BTC $67,000 → đặt TP tại $70,000 và SL tại $66,000. Giá chạm $70,000 chốt lời → lệnh SL tự hủy.</div>
+  </div>
+
+  <div class="hbox cyan">
+    <h3>Khi nào dùng loại lệnh nào?</h3>
+    <table class="data-table">
+      <tr><th>Tình huống</th><th>Loại lệnh</th></tr>
+      <tr><td>Muốn vào ngay, không quan tâm giá chính xác</td><td><strong>Market Order</strong></td></tr>
+      <tr><td>Muốn mua/bán tại mức giá cụ thể (giá tốt hơn hiện tại)</td><td><strong>Limit Order</strong></td></tr>
+      <tr><td>Cắt lỗ tự động khi giá đi ngược</td><td><strong>Stop Loss (Stop Order)</strong></td></tr>
+      <tr><td>Muốn cắt lỗ nhưng tránh trượt giá</td><td><strong>Stop Limit Order</strong></td></tr>
+      <tr><td>Khóa lời khi giá đi đúng hướng, SL tự dời theo</td><td><strong>Trailing Stop</strong></td></tr>
+      <tr><td>Đặt cả TP lẫn SL cùng lúc</td><td><strong>OCO</strong></td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ===== S2: THUẬT NGỮ VÀO/RA LỆNH ===== -->
+<section class="section" id="s2">
+  <div class="section-num" style="background:var(--accent-gold-dim);color:var(--accent-gold);">02 — Entry & Exit</div>
+  <h2>Thuật Ngữ Vào/Ra Lệnh</h2>
+  <p class="intro">Những khái niệm cốt lõi bạn sẽ gặp mỗi ngày khi giao dịch.</p>
+
+  <div class="term">
+    <div class="term-name">Entry <span>Điểm vào lệnh</span></div>
+    <p class="term-desc">Mức giá bạn mở vị thế (mua hoặc bán). Đây là nơi lệnh của bạn bắt đầu.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Exit <span>Điểm thoát lệnh</span></div>
+    <p class="term-desc">Mức giá bạn đóng vị thế, kết thúc giao dịch — dù lãi hay lỗ.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">TP (Take Profit) <span>Chốt lời</span></div>
+    <p class="term-desc">Mức giá mục tiêu mà bạn đặt để tự động đóng lệnh khi có lợi nhuận.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Entry tại $67,000, TP tại $70,000. Khi giá lên $70,000 → tự đóng lệnh, lãi $3,000/BTC.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">SL (Stop Loss) <span>Cắt lỗ</span></div>
+    <p class="term-desc">Mức giá bạn chấp nhận thua lỗ tối đa và tự động đóng lệnh. Công cụ bảo vệ tài khoản quan trọng nhất.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Entry tại $67,000, SL tại $66,000. Nếu giá giảm xuống $66,000 → tự đóng, lỗ $1,000/BTC.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">R:R (Risk/Reward Ratio) <span>Tỷ lệ rủi ro/lợi nhuận</span></div>
+    <p class="term-desc">So sánh mức bạn có thể mất (SL) với mức bạn có thể lời (TP). Tối thiểu nên 1:1.5 trở lên.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> SL = $1,000 (rủi ro), TP = $3,000 (lợi nhuận) → R:R = 1:3. Chấp nhận mất 1 để có cơ hội lời 3.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Long (Buy) <span>Mua — Đặt cược giá TĂNG</span></div>
+    <p class="term-desc">Mua vào trước, bán ra sau khi giá tăng → lãi từ chênh lệch giá tăng.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Short (Sell) <span>Bán khống — Đặt cược giá GIẢM</span></div>
+    <p class="term-desc">Bán trước (vay từ sàn), mua lại sau khi giá giảm → lãi từ chênh lệch giá giảm.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Leverage <span>Đòn bẩy</span></div>
+    <p class="term-desc">Vay thêm vốn từ sàn để giao dịch lớn hơn số tiền bạn có. Lãi nhân lên nhưng lỗ cũng nhân lên.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Vốn $100, leverage x10 → giao dịch $1,000. Giá tăng 5% = lãi $50 (50%). Giá giảm 5% = lỗ $50 (50%).</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Margin <span>Ký quỹ</span></div>
+    <p class="term-desc">Số tiền bạn bỏ ra làm tài sản đảm bảo khi dùng đòn bẩy. Nếu lỗ vượt margin → bị thanh lý.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Liquidation <span>Thanh lý</span></div>
+    <p class="term-desc">Sàn tự đóng lệnh khi thua lỗ vượt quá số margin bạn có. Mất toàn bộ tiền ký quỹ.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Vốn $100, leverage x10. Giá đi ngược 10% → mất hết $100, bị thanh lý.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Breakeven <span>Hòa vốn</span></div>
+    <p class="term-desc">Dời SL về mức Entry sau khi giá đã đi đúng hướng → không còn rủi ro lỗ, lệnh "miễn phí".</p>
+  </div>
+</section>
+
+<!-- ===== S3: CẤU TRÚC THỊ TRƯỜNG ===== -->
+<section class="section" id="s3">
+  <div class="section-num" style="background:var(--accent-bull-dim);color:var(--accent-bull);">03 — Market Structure</div>
+  <h2>Cấu Trúc Thị Trường</h2>
+  <p class="intro">Hiểu cấu trúc thị trường là nền tảng để đọc xu hướng và xác định hướng giao dịch.</p>
+
+  <div class="card">
+    <h3>Cấu trúc xu hướng</h3>
+    <table class="data-table">
+      <tr><th>Thuật ngữ</th><th>Nghĩa</th><th>Ý nghĩa</th></tr>
+      <tr><td><strong>HH</strong> (Higher High)</td><td>Đỉnh cao hơn</td><td>Đỉnh mới cao hơn đỉnh trước → xu hướng tăng</td></tr>
+      <tr><td><strong>HL</strong> (Higher Low)</td><td>Đáy cao hơn</td><td>Đáy mới cao hơn đáy trước → xu hướng tăng</td></tr>
+      <tr><td><strong>LH</strong> (Lower High)</td><td>Đỉnh thấp hơn</td><td>Đỉnh mới thấp hơn đỉnh trước → xu hướng giảm</td></tr>
+      <tr><td><strong>LL</strong> (Lower Low)</td><td>Đáy thấp hơn</td><td>Đáy mới thấp hơn đáy trước → xu hướng giảm</td></tr>
+    </table>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Support <span>Hỗ trợ</span></div>
+    <p class="term-desc">Vùng giá mà lực MUA mạnh, giá thường bật lên từ đây. Như "sàn nhà" đỡ giá không rơi.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Resistance <span>Kháng cự</span></div>
+    <p class="term-desc">Vùng giá mà lực BÁN mạnh, giá thường bị đẩy xuống từ đây. Như "trần nhà" chặn giá không lên.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Breakout <span>Phá vỡ</span></div>
+    <p class="term-desc">Giá phá vỡ vùng Support/Resistance và tiếp tục đi mạnh theo hướng phá.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Fakeout <span>Phá vỡ giả</span></div>
+    <p class="term-desc">Giá phá vỡ giả — chọc qua vùng rồi quay đầu lại. Bẫy trader vào lệnh sai hướng.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Pullback <span>Hồi giá</span></div>
+    <p class="term-desc">Giá quay lại (hồi) nhẹ trước khi tiếp tục xu hướng chính. Cơ hội entry tốt.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> BTC tăng từ $60,000 lên $67,000 → pullback về $65,000 → rồi tiếp tục tăng lên $72,000.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Retest <span>Test lại</span></div>
+    <p class="term-desc">Giá quay lại test vùng vừa phá, xác nhận vùng đó đã đổi vai trò (Support → Resistance hoặc ngược lại).</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Consolidation / Range / Sideway <span>Đi ngang</span></div>
+    <p class="term-desc">Giá di chuyển trong một biên độ hẹp, không có xu hướng rõ ràng. Thường tích lũy trước khi breakout.</p>
+  </div>
+</section>
+
+<!-- ===== S4: TÂM LÝ & THỊ TRƯỜNG ===== -->
+<section class="section" id="s4">
+  <div class="section-num" style="background:var(--accent-bear-dim);color:var(--accent-bear);">04 — Tâm Lý</div>
+  <h2>Tâm Lý & Thuật Ngữ Thị Trường</h2>
+  <p class="intro">Những thuật ngữ phổ biến trong cộng đồng crypto và trading mà bạn sẽ gặp hàng ngày.</p>
+
+  <div class="term">
+    <div class="term-name">FOMO (Fear of Missing Out) <span>Sợ bỏ lỡ</span></div>
+    <p class="term-desc">Sợ bỏ lỡ cơ hội. Thấy giá tăng mạnh → nhảy vào mua vì sợ lỡ, không có kế hoạch → thường mua đỉnh.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> BTC tăng 15% trong 1 ngày, bạn hoảng mua ở đỉnh → giá điều chỉnh → lỗ.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">FUD (Fear, Uncertainty, Doubt) <span>Sợ hãi, bất định, nghi ngờ</span></div>
+    <p class="term-desc">Tin tức tiêu cực (thật hoặc giả) khiến người ta hoảng loạn bán tháo.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Tin "Trung Quốc cấm crypto" lan truyền → thị trường panic sell → giá dump.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Hype <span>Thổi phồng</span></div>
+    <p class="term-desc">Sự phấn khích, quảng bá quá mức về một dự án/coin. Khi hype hết → giá thường sụp.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Coin mới ra, KOL quảng bá rầm rộ → giá pump x10 → hype hết → dump 90%.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">DYOR (Do Your Own Research) <span>Tự nghiên cứu</span></div>
+    <p class="term-desc">Đừng tin 100% vào người khác. Hãy tự tìm hiểu, phân tích trước khi bỏ tiền vào.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">NFA (Not Financial Advice) <span>Không phải lời khuyên tài chính</span></div>
+    <p class="term-desc">Disclaimer phổ biến — người chia sẻ không chịu trách nhiệm cho quyết định đầu tư của bạn.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Diamond Hands / Paper Hands <span>Tay kim cương / Tay giấy</span></div>
+    <p class="term-desc"><strong>Diamond Hands:</strong> Giữ vị thế vững vàng dù giá giảm mạnh. <strong>Paper Hands:</strong> Bán ngay khi thấy giá giảm nhẹ, dễ hoảng loạn.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Whale <span>Cá voi</span></div>
+    <p class="term-desc">Người/tổ chức nắm giữ lượng lớn coin, có khả năng thao túng giá bằng lệnh lớn.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Pump / Dump <span>Bơm / Xả</span></div>
+    <p class="term-desc"><strong>Pump:</strong> Giá tăng mạnh đột ngột. <strong>Dump:</strong> Giá giảm mạnh đột ngột. <strong>Pump & Dump:</strong> Chiêu trò đẩy giá lên rồi xả ở đỉnh.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">ATH / ATL <span>Đỉnh / Đáy lịch sử</span></div>
+    <p class="term-desc"><strong>ATH (All-Time High):</strong> Giá cao nhất từ trước đến nay. <strong>ATL (All-Time Low):</strong> Giá thấp nhất từ trước đến nay.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Bull Market / Bear Market <span>Thị trường tăng / giảm</span></div>
+    <p class="term-desc"><strong>Bull Market:</strong> Thị trường tăng kéo dài (bò húc lên). <strong>Bear Market:</strong> Thị trường giảm kéo dài (gấu vỗ xuống).</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Altcoin / Altseason</div>
+    <p class="term-desc"><strong>Altcoin:</strong> Tất cả coin không phải Bitcoin. <strong>Altseason:</strong> Giai đoạn altcoin tăng mạnh hơn Bitcoin.</p>
+  </div>
+</section>
+
+<!-- ===== S5: QUẢN LÝ VỐN ===== -->
+<section class="section" id="s5">
+  <div class="section-num" style="background:var(--accent-purple-dim);color:var(--accent-purple);">05 — Risk Management</div>
+  <h2>Quản Lý Vốn</h2>
+  <p class="intro">Quản lý vốn quyết định bạn tồn tại bao lâu trong thị trường. Kỹ thuật giỏi mà quản lý vốn kém = vẫn cháy tài khoản.</p>
+
+  <div class="term">
+    <div class="term-name">Position Size <span>Khối lượng vị thế</span></div>
+    <p class="term-desc">Số tiền bạn đặt vào 1 lệnh. Phải tính dựa trên % risk, không đặt cảm tính.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Risk per trade <span>Rủi ro mỗi lệnh</span></div>
+    <p class="term-desc">Phần trăm tài khoản bạn chấp nhận mất trong 1 lệnh. Khuyến nghị: 1-2%.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Tài khoản $10,000, risk 1% = chấp nhận mất tối đa $100/lệnh. Từ đó tính position size phù hợp.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Win Rate <span>Tỷ lệ thắng</span></div>
+    <p class="term-desc">Số lệnh thắng / tổng số lệnh. Win rate 40% vẫn có lời nếu R:R đủ tốt (ví dụ 1:3).</p>
+    <div class="term-example"><strong>Ví dụ:</strong> 60 thắng / 100 lệnh = Win rate 60%.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Drawdown <span>Sụt giảm tài khoản</span></div>
+    <p class="term-desc">Mức sụt giảm tối đa của tài khoản từ đỉnh. Drawdown > 20% = cần xem lại chiến lược.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Tài khoản từ $10,000 giảm xuống $8,000 → Drawdown = 20%.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">DCA (Dollar Cost Averaging) <span>Trung bình giá</span></div>
+    <p class="term-desc">Mua dần nhiều lần ở các mức giá khác nhau để lấy giá trung bình tốt hơn thay vì all-in 1 lần.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Thay vì mua $1,000 BTC 1 lần, chia thành 4 lần x $250 ở 4 mức giá khác nhau.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Compounding <span>Lãi kép</span></div>
+    <p class="term-desc">Dùng lợi nhuận để tái đầu tư, tạo hiệu ứng "lãi mẹ đẻ lãi con". Sức mạnh lớn nhất trong dài hạn.</p>
+  </div>
+</section>
+
+<!-- ===== S6: LIQUIDITY ===== -->
+<section class="section" id="s6">
+  <div class="section-num" style="background:var(--accent-gold-dim);color:var(--accent-gold);">06 — Liquidity</div>
+  <h2>Liquidity (Thanh Khoản)</h2>
+  <p class="intro">Hiểu liquidity là hiểu cách Smart Money (tổ chức lớn) thao túng giá và "săn" retail trader.</p>
+
+  <div class="term">
+    <div class="term-name">Liquidity <span>Thanh khoản</span></div>
+    <p class="term-desc">Lượng tiền/lệnh đang chờ khớp tại các mức giá. Thanh khoản CAO = giá ít trượt. Thanh khoản THẤP = giá dễ bị đẩy mạnh.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Liquidity Zone <span>Vùng thanh khoản</span></div>
+    <p class="term-desc">Nơi tập trung nhiều Stop Loss của trader → "bể tiền" mà Smart Money nhắm tới. Thường ở: Equal Highs/Lows, đỉnh/đáy rõ ràng.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Nhiều người Long BTC đặt SL dưới $65,000 → Smart Money đẩy giá xuống $64,900 quét SL → rồi giá quay đầu tăng mạnh.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Liquidity Grab / Sweep <span>Quét thanh khoản</span></div>
+    <p class="term-desc">Hành động giá chọc qua vùng đỉnh/đáy để "ăn" Stop Loss, rồi quay đầu ngay. Cách tổ chức lớn lấy thanh khoản để fill lệnh lớn.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Giá phá đáy cũ bằng bóng nến dài → quét SL người Long → ngay sau đó giá bay lên mạnh.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">BSL / SSL <span>Buy-side / Sell-side Liquidity</span></div>
+    <p class="term-desc"><strong>BSL:</strong> Thanh khoản phía mua — nằm TRÊN đỉnh cũ (SL của Short + Buy Stop). <strong>SSL:</strong> Thanh khoản phía bán — nằm DƯỚI đáy cũ (SL của Long + Sell Stop).</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">IDM (Inducement) <span>Mồi nhử</span></div>
+    <p class="term-desc">Cú phá nhỏ để dụ trader vào lệnh sớm → quét họ → rồi mới đi theo hướng thật.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Giá phá nhẹ qua đỉnh nhỏ (dụ Short cắt lỗ + người mới FOMO Buy) → sau đó dump mạnh.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Equal Highs / Equal Lows (EQH / EQL) <span>Đỉnh/Đáy bằng nhau</span></div>
+    <p class="term-desc">Nhiều đỉnh/đáy ngang nhau → dấu hiệu tập trung thanh khoản. Giá sẽ thường quét qua vùng này trước khi đi theo trend.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> 3 lần giá chạm $70,000 rồi quay xuống → SL và Buy Stop tập trung trên $70,000 → giá sẽ chọc lên quét rồi mới đi.</div>
+  </div>
+
+  <div class="hbox gold">
+    <h3>Lưu ý quan trọng về Liquidity</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">⚠️ Giá thường QUÉT thanh khoản TRƯỚC khi đi theo xu hướng chính.</li>
+      <li style="padding:6px 0;">⚠️ Đừng đặt SL ở những vùng quá rõ ràng (ngay dưới đáy tròn, ngay trên đỉnh tròn) → dễ bị quét.</li>
+      <li style="padding:6px 0;">✅ Đáy/đỉnh hợp lệ = đã quét liquidity + có rejection + structure confirm.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== S7: GAP & FVG ===== -->
+<section class="section" id="s7">
+  <div class="section-num" style="background:var(--accent-purple-dim);color:var(--accent-purple);">07 — Gap</div>
+  <h2>Gap & FVG (Khoảng Trống Giá)</h2>
+  <p class="intro">Gap là khoảng trống trên biểu đồ nơi không có giao dịch xảy ra — giá "nhảy" từ mức này sang mức khác.</p>
+
+  <div class="card">
+    <h3>Các loại Gap</h3>
+    <table class="data-table">
+      <tr><th>Loại</th><th>Xuất hiện khi</th><th>Ý nghĩa</th></tr>
+      <tr><td><strong>Common Gap</strong></td><td>Thị trường ít biến động</td><td>Không quan trọng, thường được lấp nhanh</td></tr>
+      <tr><td><strong>Breakaway Gap</strong></td><td>Giá phá ra khỏi vùng sideway</td><td>Xu hướng mới bắt đầu, volume lớn đi kèm</td></tr>
+      <tr><td><strong>Runaway Gap</strong></td><td>Giữa xu hướng</td><td>Momentum vẫn rất mạnh, xu hướng tiếp diễn</td></tr>
+      <tr><td><strong>Exhaustion Gap</strong></td><td>Cuối xu hướng</td><td>Sắp đảo chiều, xu hướng kiệt sức</td></tr>
+    </table>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Breakaway Gap <span>Gap phá vỡ</span></div>
+    <p class="term-desc">Xuất hiện khi giá phá ra khỏi vùng sideway/tích lũy. Volume lớn → xu hướng mới bắt đầu.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> BTC sideway 3 tuần $65,000-$67,000. Đột ngột gap lên $69,000 với volume gấp 3x → bắt đầu uptrend.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Exhaustion Gap <span>Gap kiệt sức</span></div>
+    <p class="term-desc">Xuất hiện cuối xu hướng. Volume lớn nhưng sau đó giá đảo chiều → dấu hiệu xu hướng kết thúc.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> BTC tăng mạnh, gap lên $80,000 → ngay sau đó dump mạnh → exhaustion gap, trend tăng kết thúc.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">FVG (Fair Value Gap) <span>Khoảng trống giá trị hợp lý</span></div>
+    <p class="term-desc">Khái niệm SMC/ICT: khoảng trống giữa 3 nến liên tiếp khi giá đi quá nhanh, để lại "lỗ hổng" chưa được giao dịch. Giá có xu hướng QUAY LẠI lấp FVG trước khi tiếp tục.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> 3 nến xanh liên tiếp, nến giữa rất dài. Bóng dưới nến 3 cách bóng trên nến 1 → khoảng trống = FVG. Giá thường pullback về vùng này rồi mới tăng tiếp.</div>
+  </div>
+
+  <div class="hbox red">
+    <h3>"Gap luôn được lấp" — Đúng hay sai?</h3>
+    <ul style="list-style:none;padding:0;">
+      <li style="padding:6px 0;">📌 Phần lớn gap sẽ được lấp (fill) — nhưng <strong>KHÔNG PHẢI TẤT CẢ</strong> và không biết KHI NÀO.</li>
+      <li style="padding:6px 0;">📌 Breakaway Gap ở đầu trend mạnh có thể không bao giờ được lấp.</li>
+      <li style="padding:6px 0;">❌ Đừng trade chỉ vì "gap phải fill" → cần kết hợp với cấu trúc thị trường.</li>
+    </ul>
+  </div>
+
+  <!-- Bonus: Các thuật ngữ kỹ thuật khác -->
+  <h3 style="font-family:var(--font-display);margin-top:40px;margin-bottom:20px;color:var(--text-primary);">Thuật Ngữ Kỹ Thuật Khác</h3>
+
+  <div class="term">
+    <div class="term-name">Timeframe <span>Khung thời gian</span></div>
+    <p class="term-desc">Khoảng thời gian mỗi nến trên chart đại diện. Ví dụ: 1m, 5m, 15m, 1H, 4H, Daily, Weekly.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Candlestick <span>Nến Nhật</span></div>
+    <p class="term-desc">Biểu đồ hiển thị 4 mức giá trong 1 khung thời gian: Open (mở), High (cao nhất), Low (thấp nhất), Close (đóng). Nến xanh = đóng > mở (tăng). Nến đỏ = đóng < mở (giảm).</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Volume <span>Khối lượng giao dịch</span></div>
+    <p class="term-desc">Lượng coin/tiền được giao dịch trong 1 khoảng thời gian. Volume cao = nhiều người tham gia, tín hiệu đáng tin hơn.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Slippage <span>Trượt giá</span></div>
+    <p class="term-desc">Chênh lệch giữa giá bạn muốn khớp và giá thực tế khớp lệnh. Xảy ra khi market order + biến động mạnh.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Spread <span>Chênh lệch giá</span></div>
+    <p class="term-desc">Khoảng chênh giữa giá Mua (Ask) và giá Bán (Bid). Spread rộng = thanh khoản thấp hoặc biến động mạnh.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Volatility <span>Biến động</span></div>
+    <p class="term-desc">Mức độ dao động giá. Biến động cao = giá nhảy mạnh = cơ hội nhiều nhưng rủi ro cũng lớn.</p>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Divergence <span>Phân kỳ</span></div>
+    <p class="term-desc">Giá và indicator (ví dụ CVD, RSI) đi ngược nhau → dấu hiệu xu hướng sắp đảo chiều.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Giá tạo đỉnh cao hơn nhưng RSI tạo đỉnh thấp hơn → Bearish Divergence → cảnh báo giảm.</div>
+  </div>
+
+  <div class="term">
+    <div class="term-name">Confluence <span>Hợp lưu</span></div>
+    <p class="term-desc">Nhiều tín hiệu khác nhau cùng trùng tại một vùng giá → xác suất thành công cao hơn.</p>
+    <div class="term-example"><strong>Ví dụ:</strong> Vùng giá vừa là Support + Order Block + FVG + Fibonacci 61.8% → confluence mạnh → entry xác suất cao.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p>Nhập Môn Cùng Lucas — Thuật Ngữ Thị Trường</p>
+  <p style="margin-top:6px;">Tài liệu giáo dục, không phải lời khuyên đầu tư.</p>
+</footer>
+<script>
+window.addEventListener('scroll', () => {
+  const h = document.documentElement;
+  const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+  document.getElementById('progress-bar').style.width = pct + '%';
+});
+gsap.registerPlugin(ScrollTrigger);
+document.querySelectorAll('.section').forEach(sec => {
+  ScrollTrigger.create({
+    trigger: sec, start: 'top 85%',
+    onEnter: () => sec.classList.add('visible'),
+  });
+});
+// TOC active state
+const tocLinks = document.querySelectorAll('.toc a');
+const sections = document.querySelectorAll('.section');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(sec => {
+    const top = sec.offsetTop - 200;
+    if(window.scrollY >= top) current = sec.getAttribute('id');
+  });
+  tocLinks.forEach(link => {
+    link.classList.remove('active');
+    if(link.getAttribute('href') === '#' + current) link.classList.add('active');
+  });
+});
+// Mobile drawer
+function toggleMobileDrawer() {
+  const drawer = document.getElementById('mobileDrawer');
+  const overlay = document.getElementById('mobileOverlay');
+  const fab = document.getElementById('fabToggle');
+  const isOpen = drawer.classList.contains('open');
+  if (isOpen) { closeMobileDrawer(); } else {
+    drawer.classList.add('open');
+    overlay.classList.add('open');
+    fab.classList.add('open');
+    fab.innerHTML = '✕';
+  }
+}
+function closeMobileDrawer() {
+  document.getElementById('mobileDrawer').classList.remove('open');
+  document.getElementById('mobileOverlay').classList.remove('open');
+  const fab = document.getElementById('fabToggle');
+  fab.classList.remove('open');
+  fab.innerHTML = '☰';
+}
+gsap.from('.hero-badge', { opacity: 0, y: 30, duration: 1, delay: 0.2 });
+gsap.from('.hero h1', { opacity: 0, y: 40, duration: 1, delay: 0.4 });
+gsap.from('.hero-sub', { opacity: 0, y: 30, duration: 1, delay: 0.6 });
+</script>
+</body>
+</html>
